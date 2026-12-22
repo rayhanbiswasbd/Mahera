@@ -1,0 +1,51 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const {runDevices} = require('./mobile.cjs');
+const {fixture} = require('./inventory.cjs');
+
+async function budget(page,device,tmp,password) {
+  const {find,download,layout,writes} = await fixture(page,device,tmp,password);
+  const open = find('#restock button');
+  const modal = find('#restockPlan[open]');
+  const estimate = find('#restockEstimate');
+  const csv = find('#restockBudgetCsv');
+  const list = find('#restockCsv');
+  const prices = find('[data-restock-price]');
+  const qty = find('[data-restock-qty]');
+  await open.press('Enter');
+  await modal.waitFor();
+  assert.deepEqual(await prices.evaluateAll(nodes=>nodes.map(n=>n.value).sort()),['','150','200']);
+  assert.match(await estimate.innerText(),/আংশিক ৳৭০০.*৩ পিসের দর বাকি/);
+  assert(await csv.isDisabled() && await list.isEnabled());
+  assert.equal((await download(list,/^mahera-restock-\d.*\.csv$/)).length,4);
+  await prices.first().fill('৮৫');
+  assert.match(await estimate.innerText(),/৳৯৫৫/);
+  await layout(modal,'buying-budget');
+  await qty.first().fill('২');
+  await find('#restockExtra').fill('২');
+  assert.match(await estimate.innerText(),/৳১,২২০/);
+  assert.equal(await qty.first().inputValue(),'২');
+  await prices.first().fill('1000001');
+  assert(await csv.isDisabled() && await list.isEnabled());
+  await prices.first().fill('0');
+  assert(await csv.isDisabled());
+  await qty.first().fill('0');
+  assert(await csv.isEnabled());
+  assert.match(await estimate.innerText(),/৳১,০৫০/);
+  const data = await download(csv,/^mahera-restock-budget-.*\.csv$/);
+  assert.equal(data.length,3);
+  assert.match(data.join(','),/"150","450"/);
+  assert.match(data.join(','),/"200","600"/);
+  assert.doesNotMatch(data.join(','),/Vendor|Test/);
+  await qty.first().fill('9007199254740');
+  await prices.first().fill('1000000');
+  assert(await csv.isDisabled());
+  await find('#restockReset').tap();
+  assert.equal(await prices.first().inputValue(),'');
+  assert(await csv.isDisabled());
+  await modal.locator('[data-close]').tap();
+  assert.deepEqual(writes,[]);
+  console.log('PASS',device,'budget with voids, missing price, Bengali edits, quantity-only CSV, reset, unsafe amounts and no writes');
+}
+runDevices(budget).catch(error=>{console.error(error);process.exitCode=1;});

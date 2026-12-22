@@ -1,0 +1,71 @@
+#shopAnalysis{display:grid;gap:18px;overflow-wrap:anywhere;font-family:"Hind Siliguri",Arial,"Nirmala UI",sans-serif}
+#shopAnalysis:empty{display:none}
+#shopAnalysis .insight-head>div{display:grid;gap:3px}
+#shopAnalysis button,#shopAnalysis select{min-height:44px}
+.sa-csv{border-color:#c7cefc;color:var(--dark)}
+.sa-zones{display:grid;grid-template-columns:1fr 1fr}
+.sa-zones article{padding:var(--insight-pad);--bar-color:var(--accent)}
+.sa-zones article+article{border-left:1px solid var(--line);--bar-color:#08745c}
+.sa-zones article span{font-weight:600;font-size:.86rem;color:var(--bar-color)}
+.sa-zones dt,.sa-note{font-size:.87rem;color:var(--muted)}
+.sa-sales>div{display:flex;gap:6px 12px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:12px}
+.sa-sales dd{font-size:1.23rem;font-weight:700}
+#shopAnalysis progress{display:block;appearance:none;border:0;overflow:hidden;border-radius:8px;height:8px;background:#edf0fa;width:100%;color:var(--bar-color,var(--accent))}
+#shopAnalysis progress::-webkit-progress-bar{background:#edf0fa}
+#shopAnalysis progress::-webkit-progress-value{background:var(--bar-color,var(--accent));border-radius:8px}
+#shopAnalysis progress::-moz-progress-bar{background:var(--bar-color,var(--accent));border-radius:8px}
+.sa-zones progress{margin:8px 0 15px}
+.sa-values{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sa-values>div{display:grid;gap:2px;align-content:start}
+.sa-values>div:nth-child(even){border-left:1px solid var(--line);padding-left:14px}
+.sa-values dd{font-weight:600}
+.sa-note{padding:12px var(--insight-pad);border-top:1px solid var(--line)}
+.sa-filters{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding:14px var(--insight-pad)}
+.sa-filters label{font-size:.92rem}
+#variantProduct{width:min(100%,310px);white-space:nowrap;text-overflow:ellipsis}
+#variantTotals{margin-left:auto;color:var(--dark);font-size:.95rem;font-weight:600}
+#variantTotals:empty{display:none}
+.sa-breakdown{display:grid;grid-template-columns:minmax(210px,1fr) minmax(0,2.1fr)}
+.sa-sizes{border-right:1px solid var(--line);background:#fcfdff}
+.sa-sizes h3{padding:14px var(--insight-pad) 0;font-size:.96rem}
+#sizeMix{list-style:none;display:grid;gap:14px;padding:13px var(--insight-pad) 18px;margin:0;max-height:318px;overflow:auto;scrollbar-width:thin}
+#sizeMix li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;font-size:.92rem}
+#sizeMix b{font-weight:600;color:var(--dark)}
+#sizeMix progress{grid-column:1/-1}
+.sa-scroll{max-height:360px;overflow:auto;scrollbar-width:thin}
+.sa-scroll:focus-visible,#sizeMix:focus-visible{outline-offset:-3px}
+.sa-scroll thead{position:sticky;top:0;background:white;box-shadow:0 1px 0 var(--line)}
+.sa-scroll table{table-layout:fixed}
+.sa-scroll th:first-child{width:42%}
+.sa-scroll th:nth-child(2){width:18%}
+.sa-scroll th:nth-child(3){width:13%}
+.sa-scroll td:last-child{font-weight:600}
+@container insight-panel (max-width:830px){
+  .sa-breakdown{grid-template-columns:minmax(0,1fr)}
+  .sa-sizes{border-right:0;border-bottom:1px solid var(--line)}
+  #sizeMix{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:22px;max-height:220px}
+  #variantTotals{margin-left:0;flex-basis:100%}
+}
+@container insight-panel (max-width:600px){
+  .sa-scroll{max-height:none;overflow:visible}
+  .sa-zones{grid-template-columns:minmax(0,1fr)}
+  .sa-zones article+article{border-left:0;border-top:1px solid var(--line)}
+  .sa-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+  .sa-filters label,#variantTotals{grid-column:1/-1}
+  #variantProduct{width:100%}
+  #variantClear{padding:8px 10px}
+  .sa-scroll :is(table,tbody){display:block}
+  .sa-scroll thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  .sa-scroll tr{display:grid;grid-template-columns:1fr 1fr 1.4fr;gap:7px;padding:12px var(--insight-pad)}
+  .sa-scroll .insight-table td{padding:0}
+  .sa-scroll td:first-child{grid-column:1/-1}
+  .sa-scroll td:not(:first-child)::before{display:block;font-size:.82rem;font-weight:400;color:var(--muted)}
+  .sa-scroll td:nth-child(2)::before{content:"সাইজ"}
+  .sa-scroll td:nth-child(3)::before{content:"পিস"}
+  .sa-scroll td:last-child::before{content:"পণ্যমূল্য"}
+}
+@container insight-panel (max-width:380px){
+  .sa-csv{width:100%}
+  #sizeMix{grid-template-columns:1fr}
+  .sa-filters{grid-template-columns:1fr}
+}

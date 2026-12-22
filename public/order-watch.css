@@ -1,0 +1,54 @@
+#orderWatch{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:var(--pad);font-family:"Hind Siliguri",Arial,sans-serif}
+#orderWatch h2{font-size:1.08rem;line-height:1.5}
+#orderWatch p{margin:3px 0 14px;color:var(--muted);font-size:.88rem}
+.ow-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.ow-cards button{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:8px;text-align:left;padding:10px;min-height:64px;font-size:.9rem}
+.ow-cards i{display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--muted);background:var(--paper)}
+.ow-cards .ow-busy i{background:#fff2dc;color:#a54e09}
+.ow-cards [data-work=samePhone].ow-busy i{background:var(--tint);color:var(--dark)}
+.ow-cards button>svg{width:14px;height:14px;color:var(--muted)}
+.ow-cards strong{font-size:1.18rem;color:var(--muted)}
+.ow-cards .ow-busy strong{color:var(--ink)}
+.ow-cards small{display:block;margin-top:3px;font-weight:400;font-size:.8rem}
+.ow-calendar{padding-left:var(--pad);border-left:1px solid var(--line);container:followdays / inline-size}
+.ow-calendar b{font-size:.84rem;color:var(--dark);background:var(--tint);border-radius:20px;padding:3px 10px;font-weight:600}
+.ow-dates{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:6px}
+.ow-dates button{display:flex;flex-direction:column;min-height:136px;justify-content:space-evenly;padding:7px 1px;gap:4px}
+#owOtherDay{color:var(--dark);border:1px dashed #b4bbf8;justify-content:center;gap:8px;font-size:.8rem}
+#owOtherDay[aria-expanded=true]{background:var(--tint);border-style:solid}
+#owDayForm{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 8px;align-items:center;margin-top:12px}
+#owDayForm label{grid-column:1/-1;font-weight:600;font-size:.9rem}
+#owDayForm input,#owDayForm button{min-height:44px;padding-inline:9px}
+#owDayForm input,.work-filter #workDate{font-family:"Hind Siliguri",Arial,sans-serif}
+.ow-dates small{font-size:.81rem}
+.ow-dates time{font-size:1.12rem;line-height:1.35}
+.ow-dates strong{font-size:.94rem;line-height:1.6;padding:1px 6px;min-width:26px;max-width:100%;border-radius:20px;background:var(--paper);color:var(--muted)}
+.ow-dates .ow-due strong{background:var(--tint);color:var(--dark)}
+.ow-dates [aria-current=date]{background:var(--tint);border-color:#a8abf7;color:var(--dark)}
+.ow-dates [aria-current=date] small{color:var(--dark)}
+.ow-dates [aria-current=date].ow-due strong{background:var(--accent);color:white}
+#orderWatch button:hover{border-color:#a6a7ed;background:#f2f4ff}
+.ledger .work-filter p{font-size:.88rem;flex:1 1 180px;color:var(--dark)}
+.ledger .work-filter #workDate{width:auto;min-height:44px;max-width:100%}
+.order-date .ow-age{display:block;color:var(--dark);font-weight:600}
+@container overview (max-width:980px){
+  #orderWatch{grid-template-columns:minmax(0,1fr)}
+  .ow-calendar{padding:var(--pad) 0 0;border-left:0;border-top:1px solid var(--line)}
+  .ow-dates button{min-height:90px}
+}
+@container overview (max-width:535px){
+  .ow-cards{grid-template-columns:minmax(0,1fr);gap:6px}
+  .ow-cards button{min-height:54px;padding:8px 10px}
+  .ow-calendar .row{gap:5px}
+}
+@container followdays (max-width:394px){
+  .ow-dates{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .ow-dates button{min-height:78px;gap:1px;padding-block:4px}
+}
+@container followdays (max-width:292px){
+  #owDayForm{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:640px){
+  .ledger .work-filter #workList,.ledger .work-filter #workDate{flex-basis:100%;width:100%}
+}
+@media print{.ow-age{display:none!important}}

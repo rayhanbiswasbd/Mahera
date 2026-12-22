@@ -1,0 +1,44 @@
+#invoiceSheet{display:none}
+
+@page maheraInvoice{size:A4;margin:16mm}
+@media print{
+  html.invoice-print,html.invoice-print body{
+    page:maheraInvoice;
+    background:white;overflow:visible;height:auto;min-height:0;padding:0;margin:0
+  }
+  html.invoice-print body>:not(#invoiceSheet),html.invoice-print dialog::backdrop{display:none!important}
+  html.invoice-print #invoiceSheet{
+    display:block;color:#17233d;font-size:11pt;line-height:1.45;
+    font-family:"Hind Siliguri",Arial,"Nirmala UI",sans-serif;
+    font-variant-numeric:tabular-nums;overflow-wrap:anywhere
+  }
+  #invoiceSheet .iv-heading,#invoiceSheet .iv-details{
+    display:flex;justify-content:space-between;gap:8mm;break-inside:avoid;break-after:avoid
+  }
+  #invoiceSheet .iv-heading{
+    align-items:baseline;border-bottom:2pt solid var(--dark);padding-bottom:4mm
+  }
+  #invoiceSheet .iv-heading strong{font-size:23pt;color:var(--dark);line-height:1.2}
+  #invoiceSheet h1{font-size:17pt;flex:none}
+  #invoiceSheet .iv-details{margin:7mm 0 9mm}
+  #invoiceSheet .iv-details strong{font-size:13pt}
+  #invoiceSheet .iv-details>div:last-child{text-align:right;flex:0 0 36%}
+  #invoiceSheet small{display:block;color:#495474;font-size:10pt}
+  #invoiceSheet .iv-reference{display:inline-block;font-weight:400;margin-left:2mm;font-size:9pt}
+  #invoiceSheet table{width:100%;border-collapse:collapse;table-layout:fixed}
+  #invoiceSheet thead{display:table-header-group}
+  #invoiceSheet tr{break-inside:avoid}
+  #invoiceSheet :is(td,th){text-align:right;border-bottom:1px solid #c4cad7;padding:3mm 0 3mm 2mm;vertical-align:top}
+  #invoiceSheet table:has(.iv-reference) td{padding-block:1.6mm}
+  #invoiceSheet th{border-block:1pt solid #67708c;padding-block:2mm}
+  #invoiceSheet :is(td,th):first-child{padding-left:0;text-align:left;width:44%}
+  #invoiceSheet :is(td,th):nth-child(2){width:12%;text-align:center}
+  #invoiceSheet dl{width:min(100%,91mm);margin:6mm 0 0 auto;break-inside:avoid;break-after:avoid}
+  #invoiceSheet dl>div{display:flex;justify-content:space-between;gap:3mm;padding:1mm 0}
+  #invoiceSheet dd{margin:0;text-align:right}
+  #invoiceSheet dl>div:nth-child(4){border-top:1px solid #c4cad7;font-weight:700}
+  #invoiceSheet dl>div:last-child{
+    border-top:1.5pt solid var(--dark);font-weight:700;color:var(--dark);font-size:12pt;padding-top:2mm
+  }
+  #invoiceSheet .iv-thanks{text-align:center;border-top:1px solid #c4cad7;margin-top:11mm;padding-top:4mm}
+}

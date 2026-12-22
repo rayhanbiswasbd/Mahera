@@ -1,0 +1,39 @@
+/* A web advance changes COD only. Keep the received amount and balance visible in print. */
+.ledger .order-price .advance-paid{color:var(--green);font-weight:600}
+.ledger .order-price .advance-paid,.ledger .order-price .advance-due{display:block;line-height:1.4}
+.ledger .order-price [data-advance]{
+  display:inline-flex;color:var(--dark);background:var(--tint);font-size:.78rem;
+  padding:5px 6px;margin-top:5px;min-height:30px;max-width:100%;border-color:transparent;
+  white-space:normal;overflow-wrap:anywhere
+}
+.ledger .order-price [data-advance]:hover{background:#e2ecff}
+#advanceDialog{width:min(94vw,460px);max-height:90dvh;overflow:auto}
+#advanceTitle svg{color:var(--accent);margin-right:4px}
+#advanceForm .advance-balance{
+  display:grid;grid-template-columns:1fr 1fr;gap:8px;background:var(--tint);
+  padding:12px 14px;border-radius:12px;color:var(--dark)
+}
+#advanceForm .advance-balance div{display:grid;gap:2px}
+#advanceForm .advance-balance div:last-child{text-align:right}
+#advanceForm :is(strong,output){font-size:1.24rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#advanceForm .advance-fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#advanceForm label{display:grid;gap:5px;color:var(--ink);font-size:.94rem}
+#advanceForm input:not([type=checkbox]),#advanceForm select{font-size:1rem;height:46px;padding:8px 10px}
+#advanceForm input[readonly],#advanceForm select:disabled{background:var(--paper);color:var(--muted);opacity:1}
+#advanceForm .advance-check{display:flex;align-items:flex-start;gap:9px;font-size:.89rem;cursor:pointer;font-weight:500}
+#advanceForm .advance-check input{flex:none;width:20px;height:20px;margin:1px 0 0;accent-color:var(--accent)}
+#advanceForm .advance-actions{display:flex;flex-wrap:wrap;gap:8px}
+#advanceForm .advance-actions button{min-height:44px;position:static;box-shadow:none;font-size:.94rem;padding-inline:10px}
+#advanceForm [data-void]{color:var(--danger);border-color:#f0c9d4}
+#advanceForm .primary{flex:1 1 auto}
+#advanceForm [role=alert]{font-size:.9rem}
+@media(max-width:1050px){
+  .ledger .order-price [data-advance]{padding:8px 10px;min-height:42px;font-size:.86rem}
+}
+@media(max-width:360px){
+  #advanceForm .advance-actions{display:grid}
+  #advanceForm .advance-balance{padding-inline:10px}
+}
+@media print{
+  #advanceDialog,.ledger .order-price [data-advance]{display:none!important}
+}

@@ -1,0 +1,42 @@
+#coupons{container:coupons / inline-size;display:grid;gap:18px;--coupon-pad:clamp(14px,2vw,22px)}
+#coupons .box{padding:var(--coupon-pad)}
+#coupons button{min-height:44px}
+#coupons .coupon-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-inline:0;margin:0}
+.coupon-overview div{padding-inline:var(--coupon-pad)}
+.coupon-overview div+div{border-left:1px solid var(--line)}
+.coupon-overview dt{font-size:.92rem;color:var(--muted)}
+.coupon-overview dd{margin:4px 0 0;font-size:clamp(1.28rem,2.45cqi,1.85rem);font-weight:700;overflow-wrap:anywhere}
+.coupon-overview div:last-child dd{color:var(--green)}
+.coupon-layout{display:grid;grid-template-columns:minmax(390px,42%) minmax(0,1fr);align-items:start;gap:18px}
+#couponForm,.coupon-browser{display:grid;gap:14px}
+#couponForm{container:coupon-form / inline-size}
+#couponForm [name=code]{text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+#couponForm [readonly]{background:var(--paper);color:var(--muted)}
+.coupon-pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end}
+.coupon-pair .check{margin-block:1px}
+#couponForm input[type=date]{padding-inline:6px}
+#couponForm input[type=date]::-webkit-date-and-time-value{min-height:1.5em}
+.coupon-browser h2 small{font-weight:500}
+#couponList{display:grid;gap:12px}
+.coupon-item{display:grid;gap:7px;padding:14px;border:1px solid var(--line);border-radius:12px;font-size:.94rem}
+.coupon-item h3{letter-spacing:.04em;color:var(--dark)}
+.coupon-item b{font-size:1rem}
+.coupon-state{background:var(--paper);color:var(--muted);font-size:.85rem;font-weight:600;border-radius:20px;padding:3px 10px}
+.coupon-state[data-state=active]{background:#e0f6ef;color:var(--green)}
+.coupon-state[data-state=upcoming]{background:var(--tint);color:var(--dark)}
+.coupon-item .row{gap:6px}
+.coupon-item button,.coupon-browser [data-coupon-refresh]{font-size:.87rem;padding:7px 10px}
+.coupon-item [data-coupon-edit]{color:var(--dark)}
+.coupon-empty{text-align:center;color:var(--muted);padding:35px 12px}
+@container coupons (max-width:790px){
+  .coupon-layout{grid-template-columns:1fr}
+}
+@container coupons (max-width:420px){
+  #coupons .coupon-overview{grid-template-columns:1fr 1fr;row-gap:12px}
+  .coupon-overview div:last-child{grid-column:1/-1;border-left:0;border-top:1px solid var(--line);padding-top:12px}
+  .coupon-item .row.between>.row{width:100%;margin-top:4px}
+  .coupon-item button{flex:1;padding-inline:4px}
+}
+@container coupon-form (max-width:332px){
+  .coupon-pair{grid-template-columns:1fr}
+}

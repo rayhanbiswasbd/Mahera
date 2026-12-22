@@ -1,0 +1,48 @@
+/* The lookup, a manual order and a ledger row share the same report. */
+#fraudPage{max-width:900px;margin:auto;display:grid;gap:18px;container:fraud-page / inline-size}
+#fraudPage section.box{display:grid;gap:14px}
+#fraudPage h2{display:flex;align-items:center;gap:9px}
+#fraudPage h2 svg{color:var(--accent);width:22px;height:22px}
+#fraudPage form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+#fraudPage label{flex:1 1 245px}
+#fraudPage :is(input,button){min-height:46px}
+#fraudPage input{font-size:1rem}
+#fraudPage small{line-height:1.5}
+#fraudPage #removeFraudKey{color:var(--danger)}
+#fraudResult:empty,#keyNotice:empty,#fraudState:empty{display:none}
+#fraudState{padding:4px 10px;background:var(--paper);color:var(--muted);border-radius:8px;font-size:.86rem}
+#fraudPage[data-configured=true] #fraudState{color:var(--green);background:#e2f6f0}
+#keyNotice{color:var(--dark);font-size:.92rem}
+#fraudResult{margin-top:4px}
+.fraud-details{container:history / inline-size;gap:13px;text-align:left;white-space:normal;font-weight:500;line-height:1.45}
+.fraud-details>.row>b{font-size:1.04rem}
+.fraud-details .fraud-risk{padding:9px 12px;border-radius:8px;color:var(--dark);background:var(--tint);display:flex;gap:9px;align-items:center}
+.fraud-risk b{margin-right:6px}
+.fraud-risk:is([data-level=safe],[data-level=low]){color:#07634e;background:#dcf5eb}
+.fraud-risk[data-level=medium]{color:#81490a;background:#fff1d9}
+.fraud-risk:is([data-level=high],[data-level=danger]){color:#a92142;background:#ffeaef}
+.fraud-details dd{font-size:1.3rem;overflow-wrap:anywhere}
+.fraud-details .fraud-table{border-radius:10px;background:white;border:1px solid var(--line);font-size:.9rem}
+.fraud-table [role=row]{display:grid;grid-template-columns:1.7fr repeat(3,1fr) 1.2fr;align-items:center;gap:4px;padding:10px 14px;text-align:right}
+.fraud-table [role=row]+[role=row]{border-top:1px solid var(--line)}
+.fraud-table [role=row]:first-child{color:var(--muted);font-size:.86rem}
+.fraud-table [role=row]>span{overflow-wrap:anywhere}
+.fraud-table [role=row]>span:first-child{text-align:left;font-weight:600}
+.fraud-carrier span:last-child{font-weight:600;color:var(--dark)}
+@container history (max-width:450px){
+  .fraud-details dl{grid-template-columns:1fr 1fr}
+  .fraud-table [role=row],.fraud-table [role=row]:first-child{font-size:.8rem;gap:2px;padding:9px 6px;grid-template-columns:1.9fr .9fr .95fr 1fr 1.3fr}
+  .fraud-details .fraud-risk{font-size:.88rem}
+}
+@container history (max-width:260px){
+  .fraud-table [role=row],.fraud-table [role=row]:first-child{font-size:.75rem;padding-inline:4px}
+}
+@container fraud-page (max-width:565px){
+  #fraudPage form label{flex-basis:100%}
+  #fraudPage form button{flex:auto}
+}
+@media(max-width:640px){
+  #fraudPage{gap:12px}
+  .fraud-details{padding:12px 9px}
+}
+@media print{#fraudPage,.fraud-report{display:none!important}}

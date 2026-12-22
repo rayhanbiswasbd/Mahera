@@ -1,0 +1,52 @@
+.order-shortcuts{display:flex;gap:4px;margin-top:5px}
+.ledger .order-shortcuts button{margin:0;min-width:0;gap:3px;min-height:34px;font-size:.78rem;padding:6px 4px;overflow-wrap:anywhere}
+.ledger .order-shortcuts button svg{width:14px;height:14px}
+.ledger .order-shortcuts [data-order-tools]{flex-shrink:0;background:white;color:var(--dark)}
+#orderTools{font-family:"Hind Siliguri",Arial,"Nirmala UI",sans-serif;width:min(94vw,546px);max-height:90vh;max-height:90dvh;padding:0;overflow:hidden}
+#orderTools[open]{display:flex;flex-direction:column}
+#orderTools header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 20px;gap:10px}
+#orderTools button{min-height:44px}
+#orderTools header .icon{width:44px}
+.ot-body{padding:12px 20px 18px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere}
+.ot-heading>div,.ot-cost>div,.ot-items li{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.ot-heading>div{flex-wrap:wrap;gap:4px}
+.ot-number{display:flex;align-items:center;gap:4px}
+#otCopyId{color:var(--dark);border-color:transparent;width:44px;flex:none}
+#otCopyNote:not(:empty){display:block;color:var(--green)}
+.ot-heading strong{font-size:1.13rem;letter-spacing:.02em}
+.ot-heading span{background:var(--tint);color:var(--dark);border-radius:20px;font-weight:600;font-size:.85rem;padding:4px 10px}
+.ot-nav{display:grid;grid-template-columns:repeat(3,1fr);padding:4px;background:var(--paper);border-radius:12px;margin:16px 0;gap:4px}
+.ot-nav button{border-color:transparent;color:var(--muted);background:none;padding:8px 4px}
+.ot-nav button[aria-pressed=true]{border-color:var(--line);color:var(--dark);box-shadow:0 2px 4px #1828620d;background:white}
+.ot-contact span{color:var(--muted);margin-left:6px}
+.ot-contact p,.ot-hint{color:var(--muted);font-size:.92rem;white-space:pre-line}
+.ot-items{margin:14px 0 10px;padding:0;list-style:none;border-block:1px solid var(--line)}
+.ot-items li{padding:12px 0}
+.ot-items li+li{border-top:1px solid var(--line)}
+.ot-items small,.ot-history small{display:block}
+.ot-items b{flex:none}
+.ot-cost{display:grid;gap:4px;color:var(--muted);font-size:.94rem}
+.ot-cost>div:last-child{color:var(--ink);font-weight:600;font-size:1.02rem}
+.ot-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:18px 0 7px}
+.ot-actions button{padding:10px 5px}
+.ot-history{margin:12px 0 0 6px;list-style:none;padding:0}
+.ot-history li{position:relative;padding:0 0 16px 18px}
+.ot-history li:before{content:"";display:block;position:absolute;top:6px;left:-5px;width:10px;height:10px;border-radius:50%;background:#bcc5e6}
+.ot-history li:not(:last-child):after{content:"";position:absolute;top:18px;bottom:-3px;left:-1px;width:2px;background:var(--line)}
+.ot-history li:first-child:before{background:var(--accent);box-shadow:0 0 0 4px var(--tint)}
+#otMessage label{font-weight:600;margin-bottom:6px}
+#otText{margin:12px 0;line-height:1.55}
+#otMessage small{display:block;margin-top:7px}
+#otFeedback:not(:empty){margin-top:10px;color:var(--green)}
+#otFeedback.ot-error{color:var(--danger)}
+@media(max-width:840px){
+  .ledger .order-shortcuts button{min-height:44px;padding-inline:10px}
+  #orderTools header{padding:10px 14px}
+  .ot-body{padding:14px}
+}
+@media(max-width:370px){
+  .ot-actions{grid-template-columns:1fr}
+}
+@media print{
+  #orderTools[open],.order-shortcuts{display:none!important}
+}

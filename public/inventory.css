@@ -1,0 +1,44 @@
+#business #inventoryValue{display:flex;gap:12px 22px;align-items:center;flex-wrap:wrap;padding:14px var(--biz-pad)}
+#inventoryValue,#inventoryDialog{font-family:"Hind Siliguri",Arial,"Nirmala UI",sans-serif;overflow-wrap:anywhere}
+#inventoryValue strong{display:block;font-size:1.45rem;color:var(--dark);margin-top:4px}
+#inventoryValue button{min-height:44px;color:var(--dark);background:var(--tint);border-color:transparent}
+#inventoryValue button:hover{border-color:var(--accent)}
+.iv-highlights{display:flex;align-items:center;flex:1 1 290px;justify-content:space-evenly;gap:10px}
+.iv-highlights span{font-size:.86rem;color:var(--muted)}
+.iv-highlights b{display:block;color:var(--ink);font-size:1rem}
+#inventoryDialog{width:min(94vw,920px);max-height:90vh;max-height:90dvh;overflow:hidden}
+#inventoryDialog[open]{display:flex;flex-direction:column}
+#inventoryDialog .biz-heading{flex-wrap:nowrap;padding:10px var(--biz-pad)}
+#inventoryDialog button{min-height:44px}
+#inventoryDialog .icon{width:44px;flex-shrink:0}
+.iv-body{overflow:auto;overscroll-behavior:contain}
+.iv-hint{font-size:.9rem;color:var(--muted);padding:12px var(--biz-pad)}
+.iv-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 var(--biz-pad) var(--biz-pad)}
+.iv-filters label{display:grid;gap:4px;font-size:.9rem;font-weight:600}
+.iv-filters input,.iv-filters select{min-height:44px;font-size:1rem}
+#inventoryRows table{width:100%;table-layout:fixed;text-align:left;border-collapse:collapse}
+#inventoryRows th,#inventoryRows td{padding:13px 10px;border-block:1px solid var(--line);vertical-align:top}
+#inventoryRows th:first-child{width:29%;padding-left:var(--biz-pad)}
+#inventoryRows thead th{background:var(--paper);color:var(--muted);font-size:.9rem;font-weight:600}
+#inventoryRows small{display:block;font-weight:400;margin-top:2px}
+#inventoryRows small:empty{display:none}
+#inventoryRows tr>:last-child{padding-right:var(--biz-pad)}
+.iv-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px var(--biz-pad);border-top:1px solid var(--line);color:var(--dark);font-weight:600;background:#f8faff}
+.iv-footer button{flex-shrink:0}
+@container business (max-width:690px){
+  #inventoryValue button{width:100%}
+  .iv-highlights{justify-content:space-between}
+}
+@media(max-width:730px){
+  #inventoryDialog{--biz-pad:14px}
+  .iv-filters{grid-template-columns:1fr}
+  #inventoryRows table,#inventoryRows tbody{display:block}
+  #inventoryRows thead{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+  #inventoryRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-block-start:1px solid var(--line);padding:var(--biz-pad)}
+  #inventoryRows th:first-child{grid-column:1/-1;width:100%;padding:0}
+  #inventoryRows :is(th,td),#inventoryRows tr>:last-child{border:none;padding:0}
+  #inventoryRows td:before{display:block;font-size:.83rem;color:var(--muted);content:attr(data-label)}
+  .iv-footer button{padding-inline:10px}
+  .iv-footer{font-size:.9rem}
+}
+@media print{#inventoryValue,#inventoryDialog[open]{display:none!important}}

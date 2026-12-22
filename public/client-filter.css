@@ -1,0 +1,23 @@
+#clientSearch{
+  display:grid;grid-template-columns:minmax(210px,1.5fr) repeat(2,minmax(152px,1fr)) auto;
+  font-family:"Hind Siliguri",Arial,"Nirmala UI",sans-serif
+}
+#clientSearch label{display:grid;gap:5px;max-width:none;font-size:.87rem;font-weight:600;color:var(--ink)}
+#clientSearch .cf-query span{display:flex;align-items:center;position:relative}
+#clientSearch :is(input[type=search],select){min-height:46px;font-size:1rem;padding-block:9px}
+#clientSearch select{padding-inline:9px}
+#clientSearch .cf-actions{display:flex;gap:8px}
+#clientSearch button{min-height:46px;padding-inline:12px}
+#clientSearch .cf-applied{grid-column:1/-1;color:var(--muted);font-size:.9rem}
+@container insights (max-width:860px){
+  #clientSearch{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #clientSearch :is(.cf-query,.cf-actions){grid-column:1/-1}
+}
+@container insights (max-width:360px){
+  #clientSearch button{padding-inline:6px}
+  #clientSearch select{padding-inline:6px}
+}
+@container insights (max-width:278px){
+  #clientSearch{grid-template-columns:minmax(0,1fr)}
+  #clientSearch .cf-actions{flex-wrap:wrap}
+}

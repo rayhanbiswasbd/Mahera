@@ -1,0 +1,386 @@
+{
+  "brand": "Mahera",
+  "domain": "maherabd.com",
+  "logo": "/assets/logo.svg",
+  "tagline": "Borka • Hijab • Niqab",
+  "metaTitle": "Mahera | বোরকা হিজাব নিকাব",
+  "metaDescription": "মাহেরার আবায়া, বোরকা, হিজাব ও নিকাবের কালেকশন দেখুন। সারা বাংলাদেশে ক্যাশ অন ডেলিভারিতে অর্ডার করুন।",
+  "phone": "01815053569",
+  "accent": "#b84f78",
+  "footerColor": "#b84f78",
+  "headerButton": "অর্ডার করুন",
+  "footerTagline": "সেরা মানের বোরকা • হিজাব • নিকাব",
+  "copyright": "Mahera | maherabd.com",
+  "insideFee": 0,
+  "outsideFee": 0,
+  "showHero": true,
+  "showBenefits": true,
+  "showContact": true,
+  "showReviews": true,
+  "showFloating": true,
+  "showFooter": true,
+  "showGallery": true,
+  "showDetails": true,
+  "showOrder": true,
+  "slides": {
+    "topAuto": true,
+    "topMs": 6000,
+    "largeAuto": true,
+    "largeMs": 3500,
+    "fadeMs": 700,
+    "showProgress": true,
+    "progressHeight": 2,
+    "progressColor": "#b84f78",
+    "themeColor": true,
+    "reviewAuto": true,
+    "reviewMs": 3000,
+    "reviewMoveMs": 350
+  },
+  "hero": {
+    "eyebrow": "Mahera Premium Modest Wear",
+    "line1": "পর্দায় থাকুক",
+    "line2": "সৌন্দর্য",
+    "body": "মাহেরায় আমরা নিয়ে এসেছি প্রিমিয়াম কোয়ালিটির আবায়া, বোরকা ও হিজাব কালেকশন। যা আপনার প্রতিদিনের পথচলায় যোগ করবে অনন্য শালীনতা ও পরম আরাম।",
+    "primary": "কালেকশন দেখুন",
+    "secondary": "রিভিউ দেখুন",
+    "social": "আমাদের জনপ্রিয় কালেকশন",
+    "badge": "New!",
+    "badgeText": "Mahera Collection is now available.",
+    "image": "/assets/afiya-6.jpg",
+    "avatars": [
+      "/assets/afiya-3.jpg",
+      "/assets/muslima-2.jpg",
+      "/assets/sanzida-3.jpg",
+      "/assets/hf-3.jpg"
+    ]
+  },
+  "benefits": [
+    {
+      "icon": "sparkles",
+      "title": "প্রিমিয়াম ফেব্রিক ও আরাম",
+      "text": "দুবাই চেরি ও সফট চায়না শিফন জর্জেটের মতো আরামদায়ক ফেব্রিক দিয়ে তৈরি প্রতিটি পণ্য।"
+    },
+    {
+      "icon": "check",
+      "title": "শরীয়াহ সম্মত শালীনতা",
+      "text": "প্রতিটি আবায়া, বোরকা ও হিজাব এমনভাবে ডিজাইন করা হয়েছে যাতে পর্দা ও শালীনতা বজায় থাকে।"
+    },
+    {
+      "icon": "truck",
+      "title": "ক্যাশ অন ডেলিভারি",
+      "text": "সারা বাংলাদেশে পণ্য হাতে পেয়ে যাচাই করার পর পেমেন্ট করার সুবিধা।"
+    },
+    {
+      "icon": "refresh",
+      "title": "সহজ সাইজ এক্সচেঞ্জ",
+      "text": "সাইজ বা রঙ নিয়ে সমস্যা হলে দ্রুত ও ঝামেলাহীনভাবে পরিবর্তনের সুবিধা।"
+    }
+  ],
+  "collection": {
+    "label": "Our Collection",
+    "title": "আপনার পছন্দের",
+    "highlight": "সেটটি বেছে নিন",
+    "buy": "এখনই কিনুন",
+    "more": "বিস্তারিত দেখুন"
+  },
+  "contact": {
+    "title": "প্রয়োজনে হোয়াটসঅ্যাপ করুন",
+    "text": "সাইজ, কালার বা যেকোনো প্রশ্নে আমরা সাহায্য করতে প্রস্তুত",
+    "message": "আসসালামু আলাইকুম। মাহেরার কালেকশন সম্পর্কে জানতে চাই।"
+  },
+  "reviewsTitle": "আমাদের গ্রাহকদের মতামত",
+  "reviewsButton": "অর্ডার করতে এখানে ক্লিক করুন",
+  "reviews": [
+    "/assets/review-101.jpg",
+    "/assets/review-102.jpg",
+    "/assets/review-103.jpg",
+    "/assets/review-104.jpg",
+    "/assets/review-105.jpg",
+    "/assets/review-106.jpg",
+    "/assets/review-107.jpg"
+  ],
+  "detail": {
+    "eyebrow": "Premium Collection",
+    "galleryButton": "অর্ডার করতে এখানে ক্লিক করুন",
+    "note": "* স্টক সীমিত, দ্রুত আপনার পছন্দের বোরকাটি বেছে নিন",
+    "sectionLabel": "আমাদের পণ্য",
+    "sectionTitle": "প্রিমিয়াম বোরকা কালেকশন",
+    "badge": "নতুন কালেকশন",
+    "title": "বোরকা হিজাব নিকাব সেট",
+    "subtitle": "পরিপূর্ণ পর্দার সমাধান",
+    "offer": "🔥 আজকের অফার",
+    "regular": "রেগুলার মূল্য",
+    "stock": "⚡ সীমিত স্টক",
+    "cod": "✔ COD Available",
+    "assurance": "✔ প্রিমিয়াম কোয়ালিটি  ✔ ৭ দিন রিটার্ন  ✔ দ্রুত ডেলিভারি",
+    "featuresTitle": "কেন এই বোরকা বেছে নেবেন",
+    "buy": "এখনই অর্ডার করুন"
+  },
+  "checkout": {
+    "label": "অর্ডার করুন",
+    "title": "নিচের ফর্মটি পূরণ করুন",
+    "variant": "পণ্য বাছাই করুন",
+    "popular": "জনপ্রিয়",
+    "size": "সাইজ বাছাই করুন",
+    "unit": "ইঞ্চিতে",
+    "help": "সাইজ নিশ্চিত না হলে হোয়াটসঅ্যাপে জিজ্ঞেস করুন",
+    "quantity": "পরিমাণ",
+    "subtotal": "মোট",
+    "info": "আপনার তথ্য",
+    "name": "আপনার পুরো নাম",
+    "phone": "মোবাইল নম্বর (01XXXXXXXXX)",
+    "address": "সম্পূর্ণ ঠিকানা (গ্রাম/মহল্লা, উপজেলা, জেলা)",
+    "payment": "পেমেন্ট পদ্ধতি",
+    "cod": "ক্যাশ অন ডেলিভারি",
+    "codNote": "পণ্য পেয়ে টাকা দিন",
+    "summary": "অর্ডার সারসংক্ষেপ",
+    "delivery": "ডেলিভারি চার্জ",
+    "inside": "ঢাকার ভিতর",
+    "outside": "ঢাকার বাইরে",
+    "total": "সর্বমোট",
+    "confirm": "অর্ডার কনফার্ম করুন",
+    "terms": "অর্ডার করলে আমাদের শর্তাবলী মানতে রাজি আছেন বলে ধরা হবে।",
+    "success": "আপনার অর্ডারটি গ্রহণ করা হয়েছে। নিশ্চিত করতে আমরা ফোন করব।"
+  },
+  "products": [
+    {
+      "slug": "jaynah-set",
+      "name": "জায়না সেট",
+      "english": "Jaynah Set",
+      "subtitle": "হুডি হিজাব ও লেসের কাজ করা দুই পার্টের বোরকা",
+      "description": "দুবাই চেরি কাপড়ের বোরকা আর হুডি হিজাবের সংযোজনে আরামদায়ক একটি সেট।",
+      "badge": "Trending",
+      "active": true,
+      "cover": "/assets/jy-2.jpg",
+      "images": [
+        "/assets/jy-1.jpg",
+        "/assets/jy-2.jpg",
+        "/assets/jy-3.jpg",
+        "/assets/jy-4.jpg",
+        "/assets/jy-5.jpg",
+        "/assets/jy-6.jpg"
+      ],
+      "features": [
+        "🧵 কটির পাড়ে সিকোয়েন্স লেসের কাজ",
+        "👗 দুই পার্টের কটি বোরকা",
+        "🧕 হুডি হিজাব ও মানানসই নিকাব",
+        "✨ হালকা কাপড়, স্বচ্ছন্দে চলাফেরা করা যায়",
+        "📏 ৪৮ থেকে ৫৮ ইঞ্চি পর্যন্ত ছয়টি সাইজে পাওয়া যায়"
+      ],
+      "oldPrice": 2700,
+      "sizes": [
+        "৪৮",
+        "৫০",
+        "৫২",
+        "৫৪",
+        "৫৬",
+        "৫৮"
+      ],
+      "variants": [
+        {
+          "name": "ফুল সেট",
+          "description": "দুই পার্ট কটি বোরকা, হুডি হিজাব ও নিকাব",
+          "price": 1850,
+          "needsSize": true
+        }
+      ]
+    },
+    {
+      "slug": "muslima-set",
+      "name": "মুসলিমা সেট",
+      "english": "Muslima Set",
+      "subtitle": "শালীনতা, আরাম আর প্রিমিয়াম স্টাইল—সব একসাথে একটাই সেটে",
+      "description": "মার্জিত ডিজাইন ও আরামদায়ক ফিটে তৈরি প্রিমিয়াম দুবাই চেরি ও চায়না জর্জেটের শালীনতা-নির্ভর সেট।",
+      "badge": "Trending",
+      "active": true,
+      "cover": "/assets/muslima-2.jpg",
+      "images": [
+        "/assets/muslima-3.jpg",
+        "/assets/muslima-4.jpg",
+        "/assets/muslima-1.jpg",
+        "/assets/muslima-2.jpg"
+      ],
+      "features": [
+        "🧵 নিজস্ব কারখানায় যত্ন নিয়ে সেলাই করা",
+        "👗 বোরকায় ব্যবহার করা হয়েছে দুবাই চেরি কাপড়",
+        "🧕 হিজাব ও নিকাব চায়না জর্জেটের তৈরি",
+        "✨ হিজাবে সামনে ২ পাট ৪৫″ ও পেছনে ২ পাট ৫০″",
+        "🌸 নিকাবে সামনে ২ পাট ২৫″ ও পেছনে ৩ পাট প্রায় ৪০″",
+        "👁️ আই কভার সামনে বা পেছনে রাখার সুবিধা",
+        "📏 ৪৮ থেকে ৫৮ ইঞ্চি পর্যন্ত ছয়টি সাইজে পাওয়া যায়"
+      ],
+      "oldPrice": 2700,
+      "sizes": [
+        "৪৮",
+        "৫০",
+        "৫২",
+        "৫৪",
+        "৫৬",
+        "৫৮"
+      ],
+      "variants": [
+        {
+          "name": "ফুল সেট",
+          "description": "বোরকা + ৪ পার্ট হিজাব + ৫ পার্ট নিকাব — প্রিমিয়াম চেরি ও জর্জেট সেট",
+          "price": 2450,
+          "needsSize": true
+        },
+        {
+          "name": "হিজাব + নিকাব",
+          "description": "৪ পার্ট হিজাব ও ৫ পার্ট নিকাব একসাথে",
+          "price": 1350,
+          "needsSize": false
+        }
+      ]
+    },
+    {
+      "slug": "tashfiya-set",
+      "name": "তাশফিয়া সেট",
+      "english": "Tashfiya Set",
+      "subtitle": "দুবাই চেরি ফেব্রিকে বোরকা, হিজাব ও নিকাব",
+      "description": "শালীনতা ও আধুনিক ডিজাইনের সমন্বয়ে তৈরি বোরকা, হিজাব ও নিকাবের প্রিমিয়াম কম্বো সেট।",
+      "badge": "Best Seller",
+      "active": true,
+      "cover": "/assets/tsf-7.jpg",
+      "images": [
+        "/assets/tsf-1.jpg",
+        "/assets/tsf-2.jpg",
+        "/assets/tsf-3.jpg",
+        "/assets/tsf-4.jpg",
+        "/assets/tsf-5.jpg",
+        "/assets/tsf-6.jpg"
+      ],
+      "features": [
+        "🧵 নরম ও টেকসই কাপড়",
+        "👗 দুবাই চেরি কাপড়ের ঢিলেঢালা বোরকা",
+        "🧕 হিজাব ও নিকাবের মিলিয়ে নেওয়া ডিজাইন",
+        "✨ ওজন প্রায় ৩৫০ থেকে ৪০০ গ্রাম",
+        "🫧 মেশিনে কাচা যায়",
+        "📏 ৪৮ থেকে ৫৮ ইঞ্চি পর্যন্ত ছয়টি সাইজে পাওয়া যায়"
+      ],
+      "oldPrice": 2500,
+      "sizes": [
+        "৪৮",
+        "৫০",
+        "৫২",
+        "৫৪",
+        "৫৬",
+        "৫৮"
+      ],
+      "variants": [
+        {
+          "name": "ফুল সেট",
+          "description": "বোরকা, হিজাব ও নিকাব — দুবাই চেরি ফেব্রিক",
+          "price": 2400,
+          "needsSize": true
+        },
+        {
+          "name": "হিজাব + নিকাব",
+          "description": "হিজাব ও নিকাব একসাথে",
+          "price": 1350,
+          "needsSize": false
+        }
+      ]
+    },
+    {
+      "slug": "sanzida-set",
+      "name": "সানজিদা সেট",
+      "english": "Sanzida Set",
+      "subtitle": "সিকোয়েন্স লেসে সাজানো কটি বোরকা ও হুডি হিজাব",
+      "description": "লেসের সূক্ষ্ম কাজ আর স্তরে স্তরে সাজানো কটির সঙ্গে রয়েছে মানানসই হিজাব ও নিকাব।",
+      "badge": "New Arrival",
+      "active": true,
+      "cover": "/assets/sanzida-6.jpg",
+      "images": [
+        "/assets/sanzida-1.jpg",
+        "/assets/sanzida-2.jpg",
+        "/assets/sanzida-3.jpg",
+        "/assets/sanzida-4.jpg",
+        "/assets/sanzida-5.jpg",
+        "/assets/sanzida-6.jpg"
+      ],
+      "features": [
+        "🧵 সিকোয়েন্স লেসের সূক্ষ্ম কাজ",
+        "👗 দুই পার্টের কটি ও বোরকা",
+        "🧕 হুডি হিজাব ও নিকাবে একই লেসের ডিজাইন",
+        "✨ স্তরে স্তরে সাজানো কটির পাড়",
+        "📏 ৪৮ থেকে ৫৮ ইঞ্চি পর্যন্ত ছয়টি সাইজে পাওয়া যায়"
+      ],
+      "oldPrice": 3000,
+      "sizes": [
+        "৪৮",
+        "৫০",
+        "৫২",
+        "৫৪",
+        "৫৬",
+        "৫৮"
+      ],
+      "variants": [
+        {
+          "name": "ফুল সেট",
+          "description": "দুই পার্ট কটি বোরকা, হুডি হিজাব ও নিকাব",
+          "price": 2550,
+          "needsSize": true
+        },
+        {
+          "name": "হিজাব + নিকাব",
+          "description": "লেসের কাজ করা হুডি হিজাব ও নিকাব",
+          "price": 1400,
+          "needsSize": false
+        }
+      ]
+    },
+    {
+      "slug": "afiya-set",
+      "name": "আফিয়া সেট",
+      "english": "Afiya Set",
+      "subtitle": "পাইপিং ফিনিশে দুবাই চেরি বোরকা ও শিফন হিজাব",
+      "description": "দুবাই চেরি বোরকা ও সফট চায়না শিফন হিজাব-নিকাবের সমন্বয়ে তৈরি আরামদায়ক ও শালীন এই সেট।",
+      "badge": "Premium",
+      "active": true,
+      "cover": "/assets/afiya-1.jpg",
+      "images": [
+        "/assets/afiya-1.jpg",
+        "/assets/afiya-2.jpg",
+        "/assets/afiya-3.jpg",
+        "/assets/afiya-4.jpg",
+        "/assets/afiya-5.jpg",
+        "/assets/afiya-6.jpg",
+        "/assets/afiya-7.jpg",
+        "/assets/afiya-8.jpg",
+        "/assets/afiya-9.jpg"
+      ],
+      "features": [
+        "🧵 পাড়ে পাইপিং ফিনিশ",
+        "👗 দুবাই চেরি কাপড়ের বোরকা",
+        "🧕 হিজাব ও নিকাবে নরম চায়না শিফন",
+        "✨ দুই পার্টের নিকাব",
+        "🌸 হাতায় মানানসই বোয়ের কাজ",
+        "📏 ৪৮ থেকে ৫৮ ইঞ্চি পর্যন্ত ছয়টি সাইজে পাওয়া যায়"
+      ],
+      "oldPrice": 2800,
+      "sizes": [
+        "৪৮",
+        "৫০",
+        "৫২",
+        "৫৪",
+        "৫৬",
+        "৫৮"
+      ],
+      "variants": [
+        {
+          "name": "ফুল সেট",
+          "description": "বোরকা, হিজাব ও নিকাবের সম্পূর্ণ সেট",
+          "price": 2400,
+          "needsSize": true
+        },
+        {
+          "name": "হিজাব + নিকাব",
+          "description": "পাইপিং ফিনিশ হিজাব ও দুই পার্ট নিকাব",
+          "price": 1350,
+          "needsSize": false
+        }
+      ]
+    }
+  ]
+}

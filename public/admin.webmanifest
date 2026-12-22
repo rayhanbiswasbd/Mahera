@@ -1,0 +1,17 @@
+{
+  "id": "/admin",
+  "name": "Mahera Admin",
+  "short_name": "Mahera",
+  "description": "মাহেরার অর্ডার, বিক্রি ও স্টোর পরিচালনা",
+  "lang": "bn",
+  "start_url": "/admin",
+  "scope": "/admin",
+  "display": "standalone",
+  "background_color": "#f6f8fc",
+  "theme_color": "#4f46e5",
+  "icons": [
+    {"src": "/assets/admin-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "/assets/admin-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "/assets/admin-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

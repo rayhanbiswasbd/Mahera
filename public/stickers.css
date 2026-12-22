@@ -1,0 +1,78 @@
+/* Order list actions */
+.ledger #printStickers{gap:6px;color:var(--dark);background:#fff;border-color:#cbd3ff;white-space:nowrap}
+.ledger #printStickers:enabled{background:var(--accent);border-color:transparent;color:white}
+.ledger #printStickers:enabled:hover{background:var(--dark)}
+.ledger #printStickers span:empty{display:none}
+.ledger #printStickers svg{height:16px;width:16px}
+.ledger .order-line button[data-sticker]{
+  display:inline-flex;min-height:28px;max-width:100%;padding:4px 6px;border:1px solid #ced5ff;
+  background:#f4f5ff;color:var(--dark);font-size:.73rem;line-height:1.3;font-weight:600;border-radius:7px;
+}
+.ledger .print-state [data-sticker]{margin:2px 0 4px}
+@media(max-width:1050px){
+  .ledger .order-line button[data-sticker]{min-height:36px;padding:6px 9px}
+  .ledger .print-state [data-sticker]{margin-right:6px}
+}
+
+/* Use a normal-size print layout for measurement and a magnified clone for the dialog. */
+#stickerPreview{
+  width:min(392px,calc(100vw - 24px));border:0;padding:0;color:var(--ink);
+  border-radius:18px;max-height:94vh;max-height:94dvh;box-shadow:0 20px 64px #101b3e33;
+}
+#stickerPreview::backdrop{background:#101b3e85}
+.sl-controls{display:grid;gap:12px;padding:18px}
+#stickerClose{font-size:1.45rem;line-height:1;padding:5px}
+#stickerStage{
+  display:grid;place-items:center;background:#eef1f7;border-radius:12px;padding:12px;
+  min-height:404px;border:1px solid var(--line);
+}
+#stickerStage .shipping-sticker{transform:scale(1.3);box-shadow:0 1px 7px #111a3626}
+#stickerNav{font-size:.92rem;font-weight:600}
+#stickerPreview #stickerCopies{width:78px;padding:6px 10px}
+#stickerHint{color:var(--muted);font-size:.86rem;line-height:1.45}
+#stickerPrint{min-height:46px}
+#stickerSheets{position:fixed;left:-300vw;top:0;width:2in;visibility:hidden;pointer-events:none}
+@media(max-width:360px),(max-height:720px){
+  .sl-controls{padding:12px;gap:9px}
+  #stickerStage{min-height:328px}
+  #stickerStage .shipping-sticker{transform:scale(1.05)}
+}
+
+/* Thermal stock, portrait 50.8 mm × 76.2 mm. Black text and vector bars on white. */
+.shipping-sticker{
+  box-sizing:border-box;width:2in;height:3in;margin:0;padding:7px 8px;
+  color:#000;background:white;font:500 10px/1.2 Arial,"Hind Siliguri",sans-serif;
+  overflow-wrap:anywhere;text-align:left;-webkit-text-size-adjust:none;text-size-adjust:none;
+}
+.sl-head,.sl-sum,.sl-part{display:flex;justify-content:space-between;align-items:baseline;gap:4px}
+.sl-head{align-items:center;padding-bottom:2px}
+.sl-head strong{font-size:1.75em;line-height:1.08;text-transform:uppercase}
+.sl-head>div{font-size:8px;text-align:right;font-weight:700;flex:none;max-width:53%}
+.sl-phone{font-size:1.16em}
+.sl-parcel strong{font-size:1.32em;line-height:1.32}
+.shipping-sticker .sl-bar{width:100%;height:24px;display:block;margin:2px 0 3px}
+.sl-item{display:grid;grid-template-columns:minmax(0,1fr) 2em minmax(4.7em,max-content);column-gap:2px}
+.sl-item>:nth-child(2){text-align:center}
+.sl-item>:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.sl-heading,.sl-total,.sl-due,.sl-part{font-weight:700}
+.sl-heading,.sl-due,.sl-part{border-bottom:1px solid #000}
+.sl-bill,.sl-total{border-top:1px solid #000}
+.sl-bill{margin:2px 0}
+.sl-due{font-size:1.15em}
+.sl-part{margin-bottom:2px}
+.shipping-sticker.sl-compact{font-size:9px;line-height:1.15}
+.sl-compact .sl-bar{height:20px}
+.sl-compact .sl-head strong{font-size:1.65em}
+
+@media print{
+  #stickerPreview,#stickerPreview::backdrop,.ledger [data-sticker]{display:none!important}
+  html:has(#stickerPreview[open]),body:has(#stickerPreview[open]){
+    margin:0!important;padding:0!important;overflow:visible!important;min-height:0;height:auto;background:white
+  }
+  body:has(#stickerPreview[open])>:not(#stickerSheets){display:none!important}
+  body:has(#stickerPreview[open]) #stickerSheets{
+    display:block;position:static;visibility:visible;margin:0;padding:0;
+  }
+  #stickerSheets .shipping-sticker{break-inside:avoid;break-after:page}
+  #stickerSheets .shipping-sticker:last-child{break-after:auto}
+}

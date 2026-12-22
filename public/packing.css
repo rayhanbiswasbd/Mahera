@@ -1,0 +1,57 @@
+.ledger #packingList{white-space:nowrap;gap:5px;color:var(--dark);border-color:#cbd3ff}
+.ledger #packingList span:empty,#packingSheet{display:none}
+.ledger #packingList svg{width:16px;height:16px}
+.ledger #packingList:enabled{background:var(--tint)}
+#packingDialog{padding:0;border:0;border-radius:18px;background:white;color:var(--ink);width:min(94vw,840px);max-width:none;max-height:90dvh}
+#packingDialog::backdrop{background:#101e3975}
+#packingDialog[open]{display:flex;flex-direction:column}
+.pk-head,.pk-footer{padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pk-head{border-bottom:1px solid var(--line)}
+.pk-footer{border-top:1px solid var(--line)}
+.pk-footer b{color:var(--green)}
+#packingDialog button{min-height:44px;flex:none}
+#packingDialog .icon{min-width:44px}
+#packingDialog small,.pk-line small{display:block}
+.pk-content{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,5fr);gap:18px;align-items:start;padding:18px 20px;overflow:auto;overscroll-behavior:contain}
+.pk-warning{grid-column:1/-1;padding:10px 12px;color:#87400f;background:#fff7ed;border-radius:10px}
+.pk-group h3{margin-bottom:8px}
+.pk-line{display:flex;justify-content:space-between;align-items:center;padding:10px 0;gap:12px;font-size:.93rem}
+.pk-line+.pk-line{border-top:1px solid var(--line)}
+.pk-line strong{min-width:max-content;color:var(--dark)}
+.pk-invoice{border:1px solid var(--line);border-radius:12px}
+.pk-invoice+.pk-invoice{margin-top:12px}
+.pk-invoice label{display:flex;align-items:center;gap:9px;min-height:46px;cursor:pointer;background:var(--tint);border-radius:11px 11px 0 0;color:var(--dark);padding:9px 12px;font-size:.9rem}
+.pk-invoice label:has(:checked){color:var(--green);background:#e5f8f1}
+.pk-invoice label span{margin-left:auto;font-size:.81rem;flex:none}
+.pk-invoice input{width:18px;height:18px;accent-color:var(--green);margin:0;flex:none}
+.pk-invoice .pk-line{margin-inline:12px}
+@media screen and (max-width:650px){
+  .pk-content{grid-template-columns:1fr;padding:12px 14px}
+  .pk-head,.pk-footer{padding:12px 14px}
+  .pk-footer{flex-wrap:wrap;gap:8px}
+  .pk-footer button{width:100%}
+  .pk-footer small{font-size:.8rem}
+  .pk-invoice label{padding-inline:9px;gap:6px;flex-wrap:wrap}
+}
+@media screen and (max-width:355px){
+  /* The adjacent sticker button and page footer already carry the selection count. */
+  .ledger #packingList span{display:none}
+  .ledger #packingList{gap:3px;padding-inline:5px}
+}
+@media screen and (max-height:440px){
+  .pk-head,.pk-footer{padding-block:6px}
+  .pk-footer small{display:none!important}
+}
+@media print{
+  html.packing-open,html.packing-open body{background:white;overflow:visible;height:auto;margin:0}
+  html.packing-open body>:not(#packingSheet),#packingDialog::backdrop{display:none!important}
+  html.packing-open body #packingSheet{display:block;color:black;font-size:11pt}
+  #packingSheet *{color:black}
+  #packingSheet h3{margin:12pt 0 4pt;break-after:avoid}
+  #packingSheet .pk-invoice,#packingSheet .pk-line{break-inside:avoid}
+  #packingSheet .pk-line{padding:4pt 0}
+  #packingSheet .pk-line small{display:inline;margin-left:6pt}
+  #packingSheet .pk-invoice{border:1px solid #999}
+  #packingSheet label{background:white;min-height:0;padding:5pt 9pt;border-bottom:1px solid #999}
+  #packingSheet input{accent-color:black}
+}

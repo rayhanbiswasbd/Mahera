@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="bn" style="--accent:{{color}};--footer:{{footer}}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{{title}}</title>
+  <meta name="description" content="{{description}}">
+  <meta name="theme-color" content="{{color}}">
+  <meta name="author" content="rayhanbiswas">
+  <link rel="author" href="https://github.com/rayhanbiswasbd">
+  <meta property="og:type" content="{{type}}">
+  <meta property="og:site_name" content="{{brand}}">
+  <meta property="og:locale" content="bn_BD">
+  <meta property="og:image:alt" content="{{title}}">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="{{title}}">
+  <meta name="twitter:description" content="{{description}}">
+  <meta name="twitter:image" content="{{image}}">
+  <meta property="og:title" content="{{title}}">
+  <meta property="og:description" content="{{description}}">
+  <meta property="og:image" content="{{image}}">
+  <meta property="og:url" content="{{url}}">
+  <link rel="canonical" href="{{url}}">
+  <link rel="icon" href="{{logo}}">
+  <link rel="preload" href="/assets/700.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/assets/400.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/fonts.css">
+  <link rel="stylesheet" href="/store.css">
+  <link rel="stylesheet" href="/detail.css">
+  <script type="application/ld+json">{{schema}}</script>
+  <script id="store" type="application/json">{{store}}</script>
+  <script src="/store.js" type="module"></script>
+</head>
+<body class="storefront">
+  <a href="#main" class="skip-link">মূল অংশে যান</a>
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="/" aria-label="{{brand}} হোমপেজ">
+        <img src="{{logo}}" alt="" width="48" height="48">
+        <span>{{brand}}<small>{{tagline}}</small></span>
+      </a>
+      <div id="navigation"></div>
+    </div>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript>{{catalog}}পণ্যের ছবি দেখতে এবং অর্ডার করতে ব্রাউজারে JavaScript চালু করুন।</noscript>
+  </main>
+  <footer id="footer" hidden></footer>
+  <template id="garden">
+        <svg class="florals" width="0" height="0" aria-hidden="true">
+          <defs>
+            <g id="silk-leaf">
+              <path d="M0 0Q-42-32-10-99Q16-60 0 0Z"/>
+              <path d="M0 0Q-15-54-10-99M-5-22Q-5-33 3-43M-8-38Q-17-48-19-61M-10-58Q-8-66-2-72"/>
+            </g>
+            <g id="silk-sprig">
+              <path d="M0 0Q32-88 6-225M10-35Q34-65 73-79M15-82Q-22-107-36-148M14-118Q38-154 60-160M14-164Q-11-178-26-209"/>
+              <use href="#silk-leaf" transform="translate(6 -225) rotate(-5) scale(.85)"/>
+              <use href="#silk-leaf" transform="translate(-26 -209) rotate(-26) scale(.7)"/>
+              <use href="#silk-leaf" transform="translate(60 -160) rotate(48) scale(.85)"/>
+              <use href="#silk-leaf" transform="translate(-36 -148) rotate(-18) scale(.79)"/>
+              <use href="#silk-leaf" transform="translate(73 -79) rotate(68) scale(.8)"/>
+              <use href="#silk-leaf" transform="translate(14 -178) rotate(32) scale(.7)"/>
+              <use href="#silk-leaf" transform="translate(16 -95) rotate(11) scale(.6)"/>
+              <use href="#silk-leaf" transform="translate(-13 -109) rotate(-59) scale(.92)"/>
+              <use href="#silk-leaf" transform="translate(39 -62) rotate(19) scale(.74)"/>
+              <use href="#silk-leaf" transform="translate(10 -28) rotate(-28) scale(.85)"/>
+              <use href="#silk-leaf" transform="translate(7 -23) rotate(91) scale(.9)"/>
+              <path d="M21-131Q-8-169-3-191M95-94Q72-90 33-60M8-68Q-31-109-62-108"/>
+              <circle cx="-3" cy="-193" r="3"/><circle cx="98" cy="-94" r="3"/><circle cx="-65" cy="-108" r="3"/>
+            </g>
+          </defs>
+        </svg>
+        <svg class="fern fern-left" viewBox="0 0 300 420" aria-hidden="true">
+          <use href="#silk-sprig" transform="translate(-20 440) rotate(-8) scale(1.4)"/>
+          <use href="#silk-sprig" transform="translate(-16 424) rotate(50) scale(.88)"/>
+        </svg>
+        <svg class="fern fern-right" viewBox="0 0 300 480" aria-hidden="true">
+          <use href="#silk-sprig" transform="translate(296 475) rotate(-21) scale(-1.46 1.46)"/>
+          <path d="M299 476Q223 405 82 410M237 435Q212 403 182 397"/>
+          <use href="#silk-leaf" transform="translate(117 408) rotate(-94) scale(.8)"/>
+          <use href="#silk-leaf" transform="translate(209 424) rotate(-109) scale(.98)"/>
+        </svg>
+  </template>
+  <template id="home">
+    <section class="hero">
+      <div class="wrap hero-inner">
+        <div class="hero-text">
+          <p class="eyebrow" data-copy="eyebrow"></p>
+          <h1><span data-copy="line1"></span><span class="finish"><span data-copy="line2"></span>
+            <svg viewBox="0 0 238 22" aria-hidden="true" fill="currentColor">
+              <path d="M1 16Q73-11 234 8Q125 0 9 20Q-1 22 1 16ZM69 19Q157 1 237 14Q129 9 69 19Z"/>
+            </svg>
+          </span></h1>
+          <p class="introduction" data-copy="body"></p>
+          <div class="hero-buttons">
+            <a class="btn" href="#products" data-copy="primary"></a>
+            <a class="btn outline" href="#reviews" data-copy="secondary"></a>
+          </div>
+          <div class="social">
+            <div class="avatars"></div>
+            <div><strong data-copy="social"></strong><span aria-hidden="true">★★★★★</span></div>
+          </div>
+        </div>
+        <div class="portrait">
+          <div class="arch">
+            <img class="hero-image" width="584" height="720" alt="" fetchpriority="high">
+          </div>
+          <svg class="glints" aria-hidden="true" viewBox="0 0 90 88" fill="currentColor">
+            <path d="M49 4Q51 34 69 36Q51 38 49 68Q47 38 29 36Q47 34 49 4M20 46Q21 62 32 64Q21 66 20 82Q19 66 8 64Q19 62 20 46M78 1Q79 12 86 13Q79 14 78 26Q77 14 70 13Q77 12 78 1"/>
+          </svg>
+        </div>
+      </div>
+    </section>
+    <section class="wrap benefits" aria-label="কেন আমাদের বেছে নেবেন"></section>
+    <section id="products" tabindex="-1">
+      <div class="wrap">
+        <p class="eyebrow" data-copy="label"></p>
+        <h2><span data-copy="title"></span> <span data-copy="highlight"></span></h2>
+        <div class="filigree" aria-hidden="true"><i></i></div>
+        <div class="catalog"></div>
+      </div>
+    </section>
+  </template>
+</body>
+</html>

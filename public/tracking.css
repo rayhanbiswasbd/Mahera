@@ -1,0 +1,108 @@
+body.tracking {
+  min-height:100vh;
+  padding-bottom:env(safe-area-inset-bottom);
+  background:var(--soft);
+}
+.tracking svg {
+  width:19px;
+  height:19px;
+  fill:none;
+  stroke:currentColor;
+  stroke-width:1.75;
+  stroke-linecap:round;
+  stroke-linejoin:round;
+}
+.track-home {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  min-height:44px;
+  font-weight:600;
+  color:var(--rose-ink);
+  flex:none;
+}
+.track-home:hover { text-decoration:underline; }
+.tracking main {
+  width:min(100%,548px);
+  padding:clamp(20px,7vh,80px) 16px;
+  margin-inline:auto;
+}
+.tracking-card {
+  padding:clamp(20px,5vw,34px);
+  background:white;
+  border:1px solid var(--line);
+  border-radius:20px;
+  box-shadow:0 12px 42px -26px var(--glow);
+}
+.tracking-title {
+  display:flex;
+  align-items:center;
+  gap:14px;
+  margin-bottom:16px;
+}
+.tracking-title svg {
+  color:var(--rose-ink);
+  background:var(--petal);
+  width:48px;
+  height:48px;
+  padding:10px;
+  border-radius:14px;
+}
+.tracking h1 { font-size:clamp(1.45rem,5vw,1.75rem); }
+.tracking-card p { color:var(--muted); }
+#trackingForm label {
+  display:block;
+  font-weight:600;
+  margin-top:18px;
+}
+#trackingForm input {
+  display:block;
+  width:100%;
+  min-height:48px;
+  margin-top:6px;
+  padding:10px 13px;
+  color:var(--ink);
+  background:#fff;
+  border:1px solid color-mix(in srgb,var(--ink) 36%,white);
+  border-radius:10px;
+  font:inherit;
+  font-size:max(16px,1rem);
+  font-weight:400;
+}
+#trackingForm input[name=id] { text-transform:uppercase; }
+#trackingForm input::placeholder { color:var(--muted); opacity:.85; }
+#trackingError { color:#a51e39; margin-top:16px; }
+.tracking-card .btn {
+  width:100%;
+  margin-top:22px;
+  padding:12px;
+  min-height:50px;
+  background:var(--rose-ink);
+}
+.tracking-card button:disabled { cursor:wait; opacity:.76; }
+.tracking-card button:enabled:hover { filter:brightness(.9); }
+#trackingStatus {
+  padding:12px 14px;
+  border-radius:10px;
+  color:var(--rose-ink);
+  background:var(--petal);
+  font-size:1.22rem;
+}
+#trackingResult dl { margin:14px 0; }
+#trackingResult dl div:not([hidden]) {
+  display:flex;
+  flex-wrap:wrap;
+  gap:4px 14px;
+  justify-content:space-between;
+  padding:10px 0;
+  border-bottom:1px solid var(--line);
+}
+#trackingResult dt { color:var(--muted); }
+#trackingResult dd { margin:0 0 0 auto; font-weight:600; text-align:right; }
+#trackingId,#trackingCode { user-select:all; }
+#trackingResult p { font-size:.92rem; }
+@media(max-width:380px) {
+  .track-home { font-size:.9rem; }
+  .tracking main { padding-inline:10px; }
+  .tracking-card { padding:18px; }
+}

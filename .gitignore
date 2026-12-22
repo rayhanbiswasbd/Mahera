@@ -1,0 +1,12 @@
+/storage/
+/public/uploads/
+*.log
+.env
+.env.*
+/TODO.md
+/public/assets/review-[1-7].jpg
+*.sqlite
+*.sqlite-*
+*.pem
+*.key
+*.bak
