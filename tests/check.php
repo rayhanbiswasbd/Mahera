@@ -496,7 +496,14 @@ function exercise(string $base, string $temp): void
     $web = $schema($home);
     check($web['@type'] === 'WebSite' && $web['creator']['name'] === 'rayhanbiswas'
         && $web['creator']['url'] === 'https://github.com/rayhanbiswasbd', 'Storefront owner and profile');
-    $detail = $schema($guest('/muslima-set/'));
+    foreach (['/muslima-set/?ref=guide'=>'/muslima-set?ref=guide', '/index.html'=>'/', '/index.php'=>'/'] as $alias=>$destination) {
+        $request = curl_init($base.$alias);
+        curl_setopt_array($request, [CURLOPT_RETURNTRANSFER=>true, CURLOPT_NOBODY=>true, CURLOPT_PROXY=>'',
+            CURLOPT_TIMEOUT=>10, CURLOPT_FOLLOWLOCATION=>false]);
+        check(curl_exec($request)!==false && curl_getinfo($request, CURLINFO_RESPONSE_CODE)===301
+            && curl_getinfo($request, CURLINFO_REDIRECT_URL)===$base.$destination, 'Canonical redirect '.$alias);
+    }
+    $detail = $schema($guest('/muslima-set'));
     $item = array_column($catalog['products'], null, 'slug')['muslima-set'];
     check($detail['@type'] === 'Product' && $detail['url'] === 'https://maherabd.com/muslima-set'
         && $detail['offers'][0]['priceCurrency'] === 'BDT'
@@ -596,6 +603,7 @@ function exercise(string $base, string $temp): void
     $saved['site']['products'][$index]['active'] = false;
     $hidden = $admin('/api/admin/site', $saved);
     $guest('/muslima-set', null, 404);
+    $guest('/muslima-set/', null, 404);
     check(!str_contains($guest('/sitemap.xml'), '/muslima-set</loc>')
         && !str_contains($guest('/'), 'href="/muslima-set"'), 'Hidden product removed from discovery');
     check(!in_array($p['slug'], array_column($guest('/api/site')['site']['products'], 'slug'), true), 'Hidden product');

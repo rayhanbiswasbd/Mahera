@@ -56,7 +56,8 @@ if (in_array($path, ['/admin', '/admin/', '/admin.html'], true)
     readfile(__DIR__.'/admin.html');
     exit;
 }
-if (in_array($path, ['/index.html', '/index.php'], true)) {
+$homeAlias = in_array($path, ['/index.html', '/index.php'], true);
+if ($homeAlias) {
     $path = '/';
 }
 $tracking = in_array($path, ['/order/track','/order/track/'], true);
@@ -100,12 +101,19 @@ try {
     if ($slug !== '' && !$product) {
         missing();
     }
+    // PHP serves bare product slugs. Only redirect verified public products and home aliases.
+    $canonicalPath = Mahera\publicPath($slug);
+    if ($homeAlias || $path !== $canonicalPath) {
+        $query = $_SERVER['QUERY_STRING'] ?? '';
+        header('Location: '.$canonicalPath.($query === '' ? '' : '?'.$query), true, 301);
+        exit;
+    }
     $base = 'https://'.$site['domain'];
     $tokens = [
         'title' => $product ? $product['name'].' | '.$site['brand'] : ($site['metaTitle'] ?: $site['brand']),
         'description' => ($product['description'] ?? '') ?: $site['metaDescription'],
         'type' => $product ? 'product' : 'website',
-        'url' => $base.'/'.$slug,
+        'url' => $base.$canonicalPath,
         'image' => $base.($product['cover'] ?? $site['hero']['image'] ?? $site['products'][0]['cover'] ?? $site['logo']),
         'logo' => $site['logo'],
         'brand' => $site['brand'],
