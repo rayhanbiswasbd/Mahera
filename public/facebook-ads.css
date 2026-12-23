@@ -4,6 +4,8 @@
 .fa-panel {overflow-wrap:anywhere}
 .fa-heading .row {flex-wrap:nowrap;gap:14px}
 .fa-heading h2 {font-size:1.24rem}
+.fa-heading>.row {flex:1 1 310px}
+.fa-heading>button {min-height:44px}
 .fa-heading p {font-size:.95rem}
 .fa-mark {display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;background:#e6efff;color:#1664d8}
 .fa-mark svg {width:26px;height:26px}

@@ -898,7 +898,7 @@ function fraudCheck(PDO $db, string $storage, array $body, callable $send, bool 
     return ['report'=>$report, 'cached'=>false];
 }
 
-function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions): array
+function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph): array
 {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -919,6 +919,8 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         '/api/admin/business' => ['GET','POST'],
         '/api/admin/sales' => ['POST'], '/api/admin/clients' => ['POST'],
         '/api/admin/facebook-ads' => ['GET','POST'],
+        '/api/admin/facebook-login' => ['GET','POST'], '/api/admin/ads-sync' => ['GET','POST'],
+        '/api/admin/ads-controls' => ['POST'],
         '/api/admin/meta-pixel' => ['GET','POST'],
         '/api/admin/campaigns' => ['GET','POST'], '/api/admin/utm' => ['POST'],
         '/api/admin/partial' => ['GET','POST'], '/api/admin/stock-control' => ['GET','POST'],
@@ -1032,6 +1034,14 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         session_write_close();
         return metaPixelSettings($db,$storage,$method==='POST' ? requestBody() : null);
     }
+    if (in_array($path,['/api/admin/facebook-login','/api/admin/ads-sync','/api/admin/ads-controls'],true)) {
+        if (!metaPixelSecure()) fail(403,'Facebook সংযোগের জন্য HTTPS ব্যবহার করুন।');
+        $body=$method==='POST' ? requestBody() : null;
+        if ($path==='/api/admin/facebook-login') return adsLogin($db,$storage,$body,$graph,$ads);
+        session_write_close();
+        if ($path==='/api/admin/ads-sync') return adsSync($db,$storage,$body,$ads);
+        return adsControls($db,$storage,$body,$graph);
+    }
     if ($path === '/api/admin/facebook-ads') {
         session_write_close();
         return manageFacebookAds($db, $storage, $method === 'POST' ? requestBody() : null, $ads);
@@ -1084,6 +1094,9 @@ require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/steadfast.php';
 require_once __DIR__ . '/fraud.php';
 require_once __DIR__ . '/facebook_ads.php';
+require_once __DIR__ . '/ads_login.php';
+require_once __DIR__ . '/ads_controls.php';
+require_once __DIR__ . '/ads_sync.php';
 require_once __DIR__ . '/meta_pixel.php';
 require_once __DIR__ . '/daily.php';
 require_once __DIR__ . '/order_filters.php';
@@ -1111,12 +1124,12 @@ if (defined('MAHERA_RENDER')) {
     return;
 }
 
-function serveApi(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions): void
+function serveApi(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, ?callable $graph=null): void
 {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     try {
-        $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions), JSON_FLAGS);
+        $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions, $graph ?? __NAMESPACE__ . '\\adsGraph'), JSON_FLAGS);
         if (PHP_SAPI === 'cli-server' && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/order'
             && !ini_get('zlib.output_compression')) {
             header('Content-Length: '.strlen($json));

@@ -2,7 +2,7 @@
 
 # Mahera | Custom E-commerce Website with PHP & SQLite
 
-A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-on-delivery orders, Steadfast courier bookings, parcel history, stock, returns and sales reports from a phone or desktop. Track consented storefront events with Meta Pixel and Conversions API, compare campaign costs with delivered sales, and manage partial deliveries and stock by size.
+A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-on-delivery orders, Steadfast courier bookings, parcel history, stock, returns and sales reports from a phone or desktop. Track consented storefront events with Meta Pixel and Conversions API, compare campaign costs with delivered sales, and manage partial deliveries and stock by size. Facebook Login for Business lets the owner link ad accounts, schedule report updates and review campaign changes before confirming them.
 
 **Owner & developer** [rayhanbiswas (@rayhanbiswasbd)](https://github.com/rayhanbiswasbd) · [Source code](https://github.com/rayhanbiswasbd/Mahera) · [Apache 2.0](LICENSE)
 
@@ -28,7 +28,7 @@ A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-
 | প্যাকিং ও ডেলিভারি | [ইনভয়েস ও পুনরায় অর্ডার](#tools) · [প্যাকিং](#packing) · [স্টিকার](#sticker) · [কুরিয়ার](#courier) |
 | বিক্রির পর | [রিটার্ন ও এক্সচেঞ্জ](#returns) · [কুরিয়ার পেমেন্ট](#payments) · [লাভ–ক্ষতি](#profit) |
 | ব্যবসার হিসাব | [স্টক](#stock) · [ক্রয় ও খরচ](#buying) · [বিক্রির রিপোর্ট](#sales) |
-| বিজ্ঞাপন ও বিক্রি | [Facebook Pixel ও CAPI](#meta-pixel) · [UTM লিংক](#utm) · [ক্যাম্পেইনের লাভ ও সতর্কতা](#campaign-profit) |
+| বিজ্ঞাপন ও বিক্রি | [Facebook দিয়ে সংযোগ](#facebook-ads) · [Facebook Pixel ও CAPI](#meta-pixel) · [UTM লিংক](#utm) · [ক্যাম্পেইনের লাভ ও সতর্কতা](#campaign-profit) |
 | পণ্য ও ডেলিভারি | [স্বয়ংক্রিয় স্টক নিয়ন্ত্রণ](#stock-control) · [আংশিক ডেলিভারি](#partial-delivery) · [রিটার্ন ও বাতিলের রিপোর্ট](#return-analytics) |
 | রক্ষণাবেক্ষণ | [ব্যাকআপ](#data) · [GitHub](#github) · [সার্চ ও SEO](#seo) · [হোস্টিং](#hosting) · [পরীক্ষা](#tests) · [সমস্যার সমাধান](#help) |
 
@@ -146,7 +146,7 @@ php -d upload_max_filesize=5M -d post_max_size=8M -d display_errors=0 -S 127.0.0
 | [ফ্রড চেক](#fraud) | `/admin/fraud-check` | ডেলিভারি ইতিহাস ও API সেটিংস |
 | [সেলস রিপোর্ট](#sales) | `/admin/sales` | বিক্রি, এলাকা, সাইজ ও CSV |
 | [Pixel ও CAPI](#meta-pixel) | `/admin/meta-pixel` | সম্মতি অনুযায়ী ব্রাউজিং ইভেন্ট ও সফল অর্ডারের Purchase পাঠানো |
-| [Facebook Ads](#facebook-ads) | `/admin/facebook-ads` | অ্যাকাউন্ট যুক্ত করা ও গত ৭ দিনের বিজ্ঞাপনের রিপোর্ট |
+| [Facebook Ads](#facebook-ads) | `/admin/facebook-ads` | Facebook লগইন, সাত দিনের রিপোর্ট, অটো সিঙ্ক ও ঐচ্ছিক ক্যাম্পেইন নিয়ন্ত্রণ |
 | [ক্যাম্পেইন রিপোর্ট](#campaigns) | `/admin/campaigns` | বিজ্ঞাপনের লাভ, বাজেট সতর্কতা, ROAS, CPO ও ডেলিভারি |
 | [UTM ট্র্যাকিং](#utm) | `/admin/utm` | লিংক তৈরি ও উৎসভিত্তিক বিক্রি |
 | [কাস্টমার](#customers) | `/admin/customers` | ক্রেতা, কল, নোট ও ব্ল্যাকলিস্ট |
@@ -1050,7 +1050,65 @@ PHP দোকানে **অনুমতি দিন** চাপলে ওই �
 
 PHP অ্যাডমিনে লগইন করে **রিপোর্ট ও গ্রাহক → [Facebook Ads](http://127.0.0.1:8765/admin/facebook-ads)** খুলুন। এই সুবিধার জন্য PHP cURL, OpenSSL ও HTTPS প্রয়োজন। স্থানীয় পরীক্ষায় `127.0.0.1` ব্যবহার করা যায়। স্ট্যাটিক WhatsApp সাইটে এই অ্যাডমিন সংযোগ থাকে না।
 
-### Ad Account ID কোথায় পাবেন
+### Facebook দিয়ে যুক্ত করুন
+
+Mahera-র মালিক হিসেবে লগইন করার পরই এই সংযোগ ব্যবহার করা যায়। Facebook-এর পাসওয়ার্ড শুধু Facebook-এর নিজস্ব পেজে দিন। অ্যাডমিন প্যানেলের পাসওয়ার্ড আলাদা থাকবে।
+
+[রিপোর্ট ও অটো সিঙ্ক](#facebook-sync) · [ক্যাম্পেইন ও বাজেট](#facebook-controls) · [ম্যানুয়াল সংযোগ](#facebook-manual)
+
+**প্রথমবারের সেটআপ**
+
+1. [Meta for Developers](https://developers.facebook.com/apps/) থেকে Marketing API ও [Facebook Login for Business](https://developers.facebook.com/documentation/facebook-login/facebook-login-for-business) সমর্থন করে এমন অ্যাপ খুলুন। নিজের ব্যবসার বাইরের অ্যাকাউন্ট যুক্ত করলে Meta-র App Review ও Advanced Access লাগতে পারে।
+2. Mahera-তে **Facebook লগইন সেট করুন** খুলে **Redirect URI** কপি করুন। যে HTTPS ডোমেইনে PHP ড্যাশবোর্ড চালান, সেই ঠিকানাটি পাথসহ হুবহু Meta অ্যাপের **Valid OAuth Redirect URIs**-এ সেভ করুন। শেষের পাথ `/admin/facebook-ads`। হোস্ট, পোর্ট ও শেষের স্ল্যাশ মিলতে হবে। সার্ভারের লগে এই ঠিকানার কোয়েরি স্ট্রিং বাদ রাখুন।
+3. Meta অ্যাপে **Facebook Login for Business → Configurations** থেকে **User access token** ও `ads_read` দিয়ে রিপোর্টের কনফিগারেশন তৈরি করুন। অ্যাপের **App ID**, **App Secret** ও রিপোর্টের **Configuration ID** Mahera-র মালিকের সেটিংসে দিন। সংরক্ষিত Secret রাখতে একই App ID-তে পরেরবার ঘরটি খালি রাখুন।
+4. ক্যাম্পেইন পরিচালনা করতে চাইলে আরেকটি কনফিগারেশনে `ads_read` ও `ads_management` দিন। তার আলাদা ID **ক্যাম্পেইন নিয়ন্ত্রণ** অংশে লিখুন। এই ঘর খালি রাখলে শুধু রিপোর্ট পাবেন। [অ্যাকাউন্টে আপনার ভূমিকা](https://developers.facebook.com/docs/business-management-apis/business-asset-management/guides/ad-accounts/) অনুযায়ী Meta অনুমতি দেয়।
+5. **সেটিংস সেভ করুন** চাপুন। **Facebook দিয়ে যুক্ত করুন** থেকে অনুমতি দিন। একই ব্রাউজারে ফিরে দশ মিনিটের মধ্যে তালিকা থেকে অ্যাকাউন্ট বাছুন। আরও অ্যাকাউন্ট যোগ করতে আবার এই ধাপটি অনুসরণ করুন। আগের সংযোগ বদলানোর আগে ID মিলিয়ে নিন।
+
+<details>
+<summary>ছবি দেখুন · অ্যাপ সেটআপ ও মোবাইলে অ্যাকাউন্ট বাছাই</summary>
+
+ছবিতে নমুনা ID ও লোকাল পরীক্ষার ঠিকানা আছে। Meta অ্যাপে আপনার নিজের ড্যাশবোর্ডে দেখানো **Redirect URI** ব্যবহার করুন। ছবিতে App Secret-এর ঘর খালি রাখা হয়েছে।
+
+![Facebook লগইনে রিপোর্ট ও ক্যাম্পেইন নিয়ন্ত্রণের জন্য আলাদা Configuration ID এবং Redirect URI](docs/screenshots/facebook-login.png)
+
+| Facebook থেকে ফিরে | অ্যাকাউন্ট যুক্ত করার পর |
+| --- | --- |
+| ![নাম, আইডি ও মুদ্রা মিলিয়ে বিজ্ঞাপন অ্যাকাউন্ট বাছাই](docs/screenshots/facebook-choose.png) | ![মোবাইলে স্বয়ংক্রিয় রিপোর্ট আপডেট চালু করা](docs/screenshots/facebook-sync.png) |
+
+</details>
+
+<a name="facebook-sync"></a>
+
+### রিপোর্ট ও সিঙ্ক
+
+- নতুন সংযোগে সাত দিনের রিপোর্ট আসে। **স্বয়ংক্রিয় রিপোর্ট আপডেট** চালু করলে ড্যাশবোর্ড হোম বা Facebook Ads পেজ খোলা ও দৃশ্যমান থাকলে প্রায় ৩০ মিনিট অন্তর সংযুক্ত অ্যাকাউন্টের তথ্য আনা হয়। কয়েকটি অ্যাকাউন্ট থাকলে একবারে একটি আপডেট হয়। ত্রুটি হলে পরবর্তী চেষ্টা পিছিয়ে যায়। ক্যাম্পেইনভিত্তিক ফল আনতে আলাদা **ক্যাম্পেইন রিপোর্ট** খুলুন।
+- ড্যাশবোর্ড বন্ধ থাকলেও সিঙ্ক চালাতে সার্ভারের Scheduler বা cron-এ প্রতি পাঁচ মিনিটে `php /path/to/mahera/tools/sync-ads.php` চালান। নিজের প্রকল্পের পূর্ণ পাথ দিন। ওয়েব সার্ভারের একই ব্যক্তিগত স্টোরেজ, ব্যবহারকারী ও PHP এক্সটেনশন ব্যবহার করুন। কাজটি একবারে সর্বোচ্চ দশটি বাকি রিপোর্ট আনে। এটি বিজ্ঞাপনের সেটিংস বদলায় না।
+- স্বল্পমেয়াদি User Token পেলে সার্ভার সংযোগের সময় সেটি দীর্ঘমেয়াদি টোকেনে বদলানোর অনুরোধ করে। অ্যাকাউন্টে মেয়াদ দেখুন। মেয়াদ শেষ হলে বা অনুমতি সরালে **আবার লগইন** চাপুন। Facebook-এর অনুমতি স্বয়ংক্রিয়ভাবে নবায়ন করা হয় না।
+
+![সংযুক্ত অ্যাকাউন্টের সাত দিনের খরচ, ইমপ্রেশন, ক্লিক, অনুমতির ধরন ও মেয়াদ](docs/screenshots/facebook-ads.png)
+
+<a name="facebook-controls"></a>
+
+### বিজ্ঞাপনের অবস্থা বা বাজেট পরিবর্তন
+
+1. সংযোগের আগে পরিচালনার অনুমতির সুইচ চালু করুন। অনুমতি দেওয়ার পর সংশ্লিষ্ট অ্যাকাউন্টে **ক্যাম্পেইন নিয়ন্ত্রণ** খুলুন। শুধু রিপোর্টের সংযোগ বা ম্যানুয়াল টোকেনে এই অপশন থাকে না।
+2. ক্যাম্পেইন চালু বা বিরতি বেছে নিন। বাজেটের জন্য আগে থেকেই ক্যাম্পেইন পর্যায়ে দৈনিক বাজেট থাকা প্রয়োজন। অঙ্কটি অ্যাকাউন্টের নিজস্ব USD বা BDT মুদ্রায় দিন। Ad set ও lifetime বাজেট এখানে সম্পাদনা করা যায় না।
+3. অ্যাকাউন্ট, ক্যাম্পেইন, মুদ্রা এবং আগের ও নতুন মান যাচাই করে টিক দিন। **Meta-তে নিশ্চিত করুন** চাপলে সরাসরি বিজ্ঞাপনে পরিবর্তন যাবে। চালু করলে বা বাজেট বাড়ালে খরচ হতে পারে। নিশ্চিতকরণ দুই মিনিটে মেয়াদ হারায়। উত্তর না এলে আবার পাঠানোর আগে [Ads Manager](https://adsmanager.facebook.com/) খুলে অবস্থা যাচাই করুন।
+
+<details>
+<summary>ছবি দেখুন · ক্যাম্পেইন থামানো ও দৈনিক বাজেট বদলানোর আগে যাচাই</summary>
+
+নিচের নমুনায় ক্যাম্পেইন চালু আছে। **বিরতি দিন** চাপলে অবস্থা বদলানোর প্রস্তাব দেখায়। বাজেটের উদাহরণে দৈনিক খরচের সীমা ১৪.৫০ USD থেকে ১৩.৫০ USD করা হচ্ছে। দুটো পরিবর্তন আলাদাভাবে নিশ্চিত করতে হয়।
+
+| ক্যাম্পেইন বাছাই | বিরতি দেওয়ার আগে | বাজেট বদলানোর আগে |
+| --- | --- | --- |
+| ![ক্যাম্পেইনের অবস্থা ও বর্তমান দৈনিক বাজেট](docs/screenshots/facebook-controls.png) | ![চালু থেকে বিরতিতে নেওয়ার প্রস্তাব ও নিশ্চিতকরণের ঘর](docs/screenshots/facebook-pause.png) | ![আগের ও প্রস্তাবিত বাজেট এবং অনুমোদনের মেয়াদ](docs/screenshots/facebook-budget.png) |
+
+</details>
+
+<a name="facebook-manual"></a>
+
+### ম্যানুয়ালি সংযোগের জন্য Ad Account ID কোথায় পাবেন
 
 1. [Meta Ads Manager](https://adsmanager.facebook.com/) খুলে যে অ্যাকাউন্টের বিজ্ঞাপন দেখতে চান সেটি বেছে নিন।
 2. [Meta-র নির্দেশনা](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started) অনুযায়ী বাঁ দিকের নিচে **Ad account settings → Account overview** খুলে অ্যাকাউন্ট নম্বরটি কপি করুন।
@@ -1063,13 +1121,11 @@ PHP অ্যাডমিনে লগইন করে **রিপোর্ট �
 3. **Permissions → Add a Permission** থেকে `ads_read` যোগ করুন। রিপোর্ট পড়তে `ads_management` দেওয়ার দরকার নেই। `ads_read` খুঁজে না পেলে অ্যাপের **Use cases** ও আপনার অ্যাকাউন্টের অনুমতি যাচাই করুন।
 4. **Generate Access Token** চাপুন। অনুমতি নিশ্চিত করলে বোতামের ওপরে টোকেন দেখাবে। [Meta-র নির্দেশনা অনুযায়ী](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authentication) এই অস্থায়ী টোকেন সাধারণত ১–২ ঘণ্টা কার্যকর থাকে।
 5. বেশি সময় ব্যবহারের জন্য [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/) খুলে টোকেন দিয়ে **Debug** চাপুন। **Extend Access Token** দেখালে সেটি চাপুন। নতুন টোকেনের **Expires** ও **Scopes** অংশে মেয়াদ এবং `ads_read` মিলিয়ে নিন।
-6. টোকেনটি Mahera-র **Access Token** ঘরে পেস্ট করে **যাচাই করে যুক্ত করুন** চাপুন। Facebook পাসওয়ার্ড বা App Secret দেবেন না। চ্যাটে বা স্ক্রিনশটে টোকেন শেয়ার করবেন না।
+6. টোকেনটি Mahera-র **Access Token** ঘরে পেস্ট করে **যাচাই করে যুক্ত করুন** চাপুন। এই ঘরে Facebook পাসওয়ার্ড বা App Secret দেবেন না। চ্যাটে বা স্ক্রিনশটে টোকেন শেয়ার করবেন না।
 
-যাচাই সফল হলে অ্যাকাউন্টের নাম, মুদ্রা, টাইমজোন ও [Meta Insights](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-account/insights) থেকে গত সাত দিনের খরচ, ইমপ্রেশন ও ক্লিক দেখবেন। **আপডেট** দিয়ে একটি অ্যাকাউন্টের রিপোর্ট আনুন। **অ্যাকাউন্ট যোগ করুন** দিয়ে আরও অ্যাকাউন্ট যুক্ত করতে পারবেন।
+যাচাই সফল হলে অ্যাকাউন্টের নাম, মুদ্রা, টাইমজোন ও [Meta Insights](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-account/insights) থেকে গত সাত দিনের খরচ, ইমপ্রেশন ও ক্লিক দেখবেন। **আপডেট** দিয়ে একটি অ্যাকাউন্টের রিপোর্ট আনুন। **ম্যানুয়াল যোগ করুন** দিয়ে আরও অ্যাকাউন্ট যুক্ত করতে পারবেন।
 
 বিদেশি মুদ্রার প্রতিটি অ্যাকাউন্টে এক ইউনিটের দাম বাংলাদেশি টাকায় লিখে **রেট সেভ করুন** চাপুন। যেমন কার্ডে ১ USD-এর জন্য ১২৩ টাকা কাটলে ওই USD অ্যাকাউন্টে `123` দিন। এটি উদাহরণ। সেভ করা একই রেট সাত দিনের সব অঙ্কে প্রয়োগ হয়, তাই টাকায় হিসাবটি আনুমানিক। BDT অ্যাকাউন্টে রেট ১ স্থির থাকে।
-
-![Facebook Ads-এর পরীক্ষামূলক অ্যাকাউন্ট ও সাত দিনের নমুনা রিপোর্ট](docs/screenshots/facebook-ads.png)
 
 ### ড্যাশবোর্ডে দিনের ফলাফল দেখুন
 
@@ -1095,9 +1151,9 @@ Meta-র কেনাকাটা বা কথোপকথন থেকে ক�
 
 ### টোকেন বদলানো ও সংযোগ সরানো
 
-মেয়াদ শেষ হলে **টোকেন বদলান** দিয়ে একই অ্যাকাউন্ট আবার যাচাই করুন। যাচাই ব্যর্থ হলে আগের টোকেন ও রিপোর্ট থাকবে। **সংযোগ সরান** দিয়ে নিশ্চিত করলে শুধু Mahera-র সংযোগ ও সেভ করা রিপোর্ট সরবে। Meta-তে অনুমতি প্রত্যাহার করতে সেখানকার সেটিংস ব্যবহার করুন। বিজ্ঞাপন চালু, বন্ধ বা বাজেট পরিবর্তন করতে Ads Manager খুলুন।
+ম্যানুয়াল সংযোগের মেয়াদ শেষ হলে **টোকেন বদলান** দিয়ে একই অ্যাকাউন্ট আবার যাচাই করুন। যাচাই ব্যর্থ হলে আগের টোকেন ও রিপোর্ট থাকবে। **সংযোগ সরান** দিয়ে নিশ্চিত করলে শুধু Mahera-র সংযোগ ও সেভ করা রিপোর্ট সরবে। Meta-তে অনুমতি প্রত্যাহার করতে সেখানকার সেটিংস ব্যবহার করুন। ম্যানুয়াল টোকেন দিয়ে নতুন করে যুক্ত করলে আগের Facebook লগইনের পরিচালনার অনুমতি Mahera থেকে সরবে।
 
-সার্ভারে টোকেন এনক্রিপ্ট করে রাখা হয়। `storage/facebook-ads.key` ও সংশ্লিষ্ট SQLite ব্যাকআপ ব্যক্তিগত রাখুন। কী হারালে ব্যাকআপ থেকে ফিরিয়ে আনুন। ব্যাকআপ না থাকলে প্রতিটি সংযোগ সরিয়ে নতুন টোকেন দিয়ে আবার যুক্ত করতে হবে।
+সার্ভারে টোকেন এনক্রিপ্ট করে রাখা হয়। `storage/facebook-ads.key`, `storage/ads-login.key`, অ্যাপের Secret ও সংশ্লিষ্ট SQLite ব্যাকআপ ব্যক্তিগত রাখুন। কী হারালে ব্যাকআপ থেকে ফিরিয়ে আনুন। ব্যাকআপ না থাকলে প্রতিটি সংযোগ সরিয়ে নতুন টোকেন দিয়ে আবার যুক্ত করতে হবে।
 
 <a name="sales"></a>
 
@@ -1254,6 +1310,7 @@ node tests/mobile.cjs
 node tests/commerce.cjs
 node tests/fraud.cjs
 node tests/facebook-ads.cjs
+node tests/ads-connect.cjs
 node tests/meta-pixel.cjs
 node tests/stock-control.cjs
 node tests/partial.cjs

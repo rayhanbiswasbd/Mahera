@@ -210,6 +210,8 @@ function campaignReport(PDO $db, string $storage, ?array $body, callable $fetch)
     $account = json_decode($row['snapshot'],true,8,JSON_THROW_ON_ERROR);
     $aligned = in_array($account['timezone'],['Asia/Dhaka','Asia/Dacca'],true);
     $rate = $account['currency']==='BDT' ? 1.0 : (isset($account['bdtRate'])?(float)$account['bdtRate']:null);
+    adsCheckExpiry($db,$id);
+    $fetch = adsWatchToken($db,$id,$version,$fetch);
     $token = facebookAdsToken($row,$id,$storage.'/facebook-ads.key');
     throttle($db,'campaign-report',12,60);
     $range = ['since'=>$from,'until'=>$to];

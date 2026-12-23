@@ -165,9 +165,9 @@ function facebookAdsToken(#[\SensitiveParameter] array $current, string $id, str
     return $token;
 }
 
-function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?array $body, callable $fetch): array
+function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?array $body, callable $fetch, ?array $link = null): array
 {
-    if ((empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off')
+    if (PHP_SAPI!=='cli' && (empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off')
         && !in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1','::1'], true)) {
         fail(403, 'Facebook Ads সংযোগের জন্য HTTPS ব্যবহার করুন।');
     }
@@ -197,6 +197,7 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
             $delete = $db->prepare('DELETE FROM facebook_ads_accounts WHERE account_id=? AND version=?');
             $delete->execute([$id,$version]);
             if (!$delete->rowCount()) fail(409, 'তালিকা আবার খুলে চেষ্টা করুন।');
+            adsLinkChanged($db,$id,null);
             if (orderTableExists($db,'campaign_watch')) {
                 $db->prepare('DELETE FROM campaign_watch WHERE accountId=?')->execute([$id]);
             }
@@ -223,6 +224,8 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
             fail(422, 'Meta থেকে পাওয়া Access Token দিন।');
         }
     } else {
+        adsCheckExpiry($db,$id);
+        $fetch = adsWatchToken($db,$id,$version,$fetch);
         $token = facebookAdsToken($current,$id,$keyPath);
     }
     throttle($db,'facebook-ads',20,60);
@@ -231,7 +234,7 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
     if (isset($previous['bdtRate']) && $snapshot['currency']===$previous['currency']) {
         $snapshot['bdtRate'] = $previous['bdtRate'];
     }
-    writeTransaction($db, static function () use ($db,$id,$check,$keyPath,$snapshot,$token) {
+    writeTransaction($db, static function () use ($db,$id,$check,$keyPath,$snapshot,$token,$action,$link) {
         $check(facebookAdsRow($db,$id));
         $db->exec('CREATE TABLE IF NOT EXISTS facebook_ads_accounts (
             account_id TEXT PRIMARY KEY NOT NULL, version TEXT NOT NULL,
@@ -248,6 +251,7 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
             ON CONFLICT(account_id) DO UPDATE SET version=excluded.version, credentials=excluded.credentials,
                 snapshot=excluded.snapshot')
             ->execute([$id,bin2hex(random_bytes(16)),base64_encode($iv.$tag.$cipher),json_encode($snapshot,JSON_FLAGS)]);
+        if ($action==='connect') adsLinkChanged($db,$id,$link);
     });
     return facebookAdsList($db);
 }

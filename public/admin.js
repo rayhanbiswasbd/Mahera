@@ -436,6 +436,7 @@ function renderPage(returnOrderId = '', repeatOrder) {
   if (view==='backups') mountBackups(document.getElementById('backups'));
   if (view==='metaPixel') mountMetaPixel(document.getElementById('metaPixel'));
   if (view==='facebookAds') mountFacebookAds(document.getElementById('facebookAds'));
+  if (view==='dashboard' || view==='facebookAds') window.queueAdsSync?.();
   if (view==='fraud') mountFraud(document.getElementById('fraudPage'));
   if (view==='coupons') mountCoupons(document.getElementById('coupons'));
   if (view==='returns') mountReturns(document.getElementById('returns'),returnOrderId);

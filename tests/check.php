@@ -653,6 +653,7 @@ function exercise(string $base, string $temp): void
     exerciseProductProfit($guest,$admin,$temp);
     exerciseUtm($guest,$admin,$temp);
     exerciseCampaigns($guest,$admin,$temp);
+    exerciseAdsLogin($guest,$admin,$base,$temp);
     exerciseStockControl($guest,$admin,$temp);
     exercisePartial($guest,$admin,$temp);
     exerciseReturnAnalytics($guest,$admin,$temp);
@@ -681,6 +682,7 @@ require_once __DIR__.'/fraud.php';
 require_once __DIR__.'/facebook_ads.php';
 require_once __DIR__.'/meta_pixel.php';
 require_once __DIR__.'/campaigns.php';
+require_once __DIR__.'/ads_login.php';
 require_once __DIR__.'/utm.php';
 require_once __DIR__.'/product_profit.php';
 require_once __DIR__.'/stock_control.php';
@@ -706,6 +708,8 @@ require_once __DIR__.'/tracking.php';
 $root = dirname(__DIR__);
 foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/index.php', 'tests/check.php', 'tests/courier-router.php',
     'app/stock_control.php','tests/stock_control.php',
+    'app/ads_login.php','app/ads_controls.php','app/ads_sync.php','tools/sync-ads.php',
+    'tests/ads_controls.php','tests/ads_sync.php','tests/ads_login.php','tests/ads_graph_fixture.php',
     'app/partial.php','tests/partial.php',
     'app/return_analytics.php','tests/return_analytics.php',
     'app/campaigns.php','tests/campaigns.php','app/utm.php','tests/utm.php','app/product_profit.php','tests/product_profit.php','app/backups.php','tests/backups.php',
@@ -719,6 +723,10 @@ foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/inde
     'app/manual.php', 'app/sync.php', 'tests/manual.php', 'tests/sync.php'] as $file) {
     $lint = proc_open([PHP_BINARY, '-l', $file], [1 => STDOUT, 2 => STDERR], $pipes, $root);
     check(is_resource($lint) && proc_close($lint) === 0, "PHP syntax failed for $file");
+}
+foreach (['tests/ads_sync.php','tests/ads_controls.php'] as $script) {
+    $sample = proc_open([PHP_BINARY,$script], [1 => STDOUT, 2 => STDERR], $pipes, $root);
+    check(is_resource($sample) && proc_close($sample) === 0, "Ads fixture failed for $script");
 }
 $socket = stream_socket_server('tcp://127.0.0.1:0');
 check(is_resource($socket), 'Cannot allocate local port');

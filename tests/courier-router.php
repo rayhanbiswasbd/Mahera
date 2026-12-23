@@ -14,7 +14,9 @@ if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/order'
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/steadfast')
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/campaigns'
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/meta-pixel'
-    && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/facebook-ads'
+    && !in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), [
+        '/api/admin/facebook-ads','/api/admin/facebook-login','/api/admin/ads-sync','/api/admin/ads-controls',
+    ],true)
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/admin/fraud')) {
     require dirname(__DIR__) . '/public/index.php';
     return;
@@ -235,4 +237,5 @@ $fakeConversions = static function (string $pixelId, string $token, array $event
     if (!in_array($token,['simulated-capi-token','retry-capi-token'],true)) throw new RuntimeException('Unexpected token');
     return ['http'=>200, 'body'=>['events_received'=>1]];
 };
-Mahera\serveApi($fake, $fakeFraud, $fakePush, $fakeAds, $fakeConversions);
+require __DIR__.'/ads_graph_fixture.php';
+Mahera\serveApi($fake, $fakeFraud, $fakePush, $fakeAds, $fakeConversions, fixtureAdsGraph($storage));

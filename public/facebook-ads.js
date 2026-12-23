@@ -19,8 +19,9 @@ function mountFacebookAds(root) {
       </div></div>
       <button type="button" data-view="campaigns">${icon('campaigns')} ক্যাম্পেইন ও ROAS</button>
       <button type="button" data-ads="dashboard" data-view="dashboard">${icon('dashboard')} দৈনিক ফলাফল</button>
-      <button class="primary" type="button" id="faAdd" hidden>${icon('add')} অ্যাকাউন্ট যোগ করুন</button>
+      <button type="button" id="faAdd" hidden>${icon('add')} ম্যানুয়ালি যোগ করুন</button>
     </div>
+    <div id="faConnect"></div>
     <form class="fa-form" method="post" hidden autocomplete="off" aria-labelledby="faTitle">
       <div class="row between"><h3 id="faTitle">অ্যাকাউন্ট যুক্ত করুন</h3>
         <span class="fa-access">শুধু রিপোর্ট দেখার অনুমতি</span></div>
@@ -52,7 +53,7 @@ function mountFacebookAds(root) {
         <li>পরীক্ষার টোকেন সাধারণত ১–২ ঘণ্টার। <a href="https://developers.facebook.com/tools/debug/accesstoken/" target="_blank" rel="noreferrer">Access Token Debugger</a>-এ মেয়াদ দেখুন। <b>Extend Access Token</b> থাকলে দীর্ঘমেয়াদি টোকেন নিয়ে <b>টোকেন বদলান</b> চাপুন।</li>
         <li>ডলারে খরচ হলে <b>১ USD</b> এর পাশে ব্যাংক বা কার্ডের রেট টাকায় লিখে সেভ করুন। ড্যাশবোর্ডের <b>দৈনিক লাভ–ক্ষতি ও বিজ্ঞাপন</b> থেকে দিন বাছুন। নতুন ফল পেতে <b>Meta আপডেট</b> চাপুন।</li>
       </ol>
-      <p>Mahera শুধু রিপোর্ট পড়ে। বিজ্ঞাপন বা বাজেট বদলায় না। খাতায় বিজ্ঞাপন খরচ থাকলে ওই দিনের লাভ থেকে Meta-র খরচ দ্বিতীয়বার বাদ দেয় না। ওয়েব কেনাকাটা দেখতে Meta Pixel বা Conversions API দিয়ে Purchase ইভেন্ট পাঠানো থাকতে হবে।</p>
+      <p>ম্যানুয়াল সংযোগ দিয়ে শুধু রিপোর্ট দেখা যায়। খাতায় বিজ্ঞাপন খরচ থাকলে ওই দিনের লাভ থেকে Meta-র খরচ দ্বিতীয়বার বাদ দেয় না। ওয়েব কেনাকাটা দেখতে Meta Pixel বা Conversions API দিয়ে Purchase ইভেন্ট পাঠানো থাকতে হবে।</p>
     </details>
   </section>`;
   const find = selector=>root.querySelector(selector);
@@ -67,7 +68,7 @@ function mountFacebookAds(root) {
     cancel.hidden=accounts.length===0;
     idField.readOnly=!!account;
     idField.value=account?.id||'';
-    find('#faTitle').textContent=account ? 'টোকেন বদলান · '+account.name : 'অ্যাকাউন্ট যুক্ত করুন';
+    find('#faTitle').textContent=account ? 'টোকেন বদলান · '+account.name : 'ম্যানুয়ালি যুক্ত করুন';
     submit.textContent=account ? 'যাচাই করে সেভ করুন' : 'যাচাই করে যুক্ত করুন';
     if(focus) (open ? (account ? token : idField) : add).focus();
   }
@@ -97,6 +98,7 @@ function mountFacebookAds(root) {
           <button type="button" data-ads="rate">রেট সেভ করুন</button>
           <small>কার্ড বা ব্যাংকের রেট দিন। এই রেটেই সাত দিনের আনুমানিক খরচ দেখাবে।</small>
         </div>`}
+        <div class="ac-account"></div>
         <div class="row between fa-actions">
           <small>শেষ যাচাই ${checked} (ঢাকা)</small>
           <div class="row">
@@ -114,12 +116,19 @@ function mountFacebookAds(root) {
     status.classList.toggle('fa-error',error);
     status.setAttribute('role',error ? 'alert' : 'status');
   }
+  const lock=value=>root.querySelectorAll('#faAdd,.fa-form button,.fa-form input,.fa-list button,.fa-rate input')
+    .forEach(el=>el.disabled=value);
+  const connection=mountAdsConnect(root,{
+    list:()=>accounts, busy:()=>pending, lock, reload:()=>request(),
+    editing:()=>!!(editing || idField.value || token.value ||
+      [...root.querySelectorAll('.fa-rate input')].some(field=>field.value!==field.defaultValue))
+  });
   async function request(payload) {
     if (pending) return;
     pending=true;
     const action=payload?.action;
     const previousSubmit=submit.textContent;
-    const lock=value=>root.querySelectorAll('button,input').forEach(el=>el.disabled=value);
+    let success=false;
     lock(true);
     if (action==='connect') submit.textContent='যাচাই হচ্ছে…';
     announce(!action ? 'অ্যাকাউন্ট লোড হচ্ছে…' : action==='disconnect' ? 'সংযোগ সরানো হচ্ছে…' : action==='rate' ? 'রেট সেভ হচ্ছে…' : 'Meta থেকে তথ্য যাচাই হচ্ছে…');
@@ -127,6 +136,7 @@ function mountFacebookAds(root) {
       const result=await api(route,payload);
       if (!root.isConnected) return;
       accounts=result.accounts;
+      success=true;
       render();
       editor(accounts.length===0,null,false);
       announce(!action ? '' : action==='disconnect' ? 'Mahera থেকে সংযোগ সরানো হয়েছে।'
@@ -146,6 +156,7 @@ function mountFacebookAds(root) {
     } finally {
       pending=false;
       lock(false);
+      if (success) connection.refresh();
     }
   }
   add.onclick=()=>{announce('');editor(true)};
@@ -185,6 +196,8 @@ function mountFacebookAds(root) {
       return;
     }
     if(action==='renew') {
+      if (connection.replacesLogin(account.id) &&
+          !confirm('ম্যানুয়াল টোকেন সেভ করলে এই অ্যাকাউন্টের Facebook লগইন ও নিয়ন্ত্রণের অনুমতি সরে যাবে। এগোবেন?')) return;
       announce('');
       editor(true,account);
       return;
@@ -195,7 +208,7 @@ function mountFacebookAds(root) {
   request();
 }
 
-// Day selection is local. Only the explicit sync button can read fresh reports from Meta.
+// Day selection is local. Automatic refresh is opt-in and separate from the manual button.
 let faSelectedDate = null;
 let faSyncing = false;
 
