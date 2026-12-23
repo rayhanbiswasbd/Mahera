@@ -387,6 +387,75 @@ function orderKey() {
   return Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
+function purchaseConsent(submit) {
+  let config;
+  try {
+    config = JSON.parse(document.getElementById('store').textContent)?.metaPurchase;
+  } catch { return; }
+  if (typeof config?.pixelId !== 'string' || !/^[1-9]\d{4,24}$/.test(config.pixelId) ||
+      typeof config.capi !== 'boolean') return;
+
+  const label = document.createElement('label');
+  label.className = 'pd-meta';
+  label.innerHTML = `<input type="checkbox" id="pd-meta-consent" autocomplete="off">
+    <span><strong>বিজ্ঞাপনের ফল মাপতে সম্মতি দিচ্ছি (ঐচ্ছিক)</strong>
+      <small>Meta এই অর্ডারের পণ্য, পরিমাণ, মোট দাম, ব্রাউজারের তথ্য ও আইপি ঠিকানা পাবে এবং বিজ্ঞাপনের কুকি ব্যবহার করতে পারবে।${config.capi ?
+        ' মোবাইল নম্বরটি হ্যাশ করে পাঠানো হবে, যাতে Meta অ্যাকাউন্টের সঙ্গে মিলিয়ে দেখতে পারে।' : ''}
+      সম্মতি ছাড়াও অর্ডার করতে পারবেন।</small>
+    </span>`;
+  submit.before(label);
+  const input = label.querySelector('input');
+  input.checked = false;
+  window.addEventListener('pageshow', () => { input.checked = false; });
+  return {input, pixelId: config.pixelId, capi: config.capi};
+}
+
+function purchaseOptIn(option) {
+  if (!option?.input.checked) return;
+  const {pixelId, capi} = option;
+  const meta = {consent: true, pixelId, capi};
+  if (capi) {
+    const click = new URLSearchParams(location.search).get('fbclid');
+    if (click && /^[A-Za-z0-9_-]{1,500}$/.test(click)) meta.fbclid = click;
+  }
+  return meta;
+}
+
+// Only load Meta after the successful checkout has removed all customer fields.
+function trackPurchase(optIn, result, slug, quantity) {
+  const event = result.metaPurchase;
+  if (!optIn || event?.pixelId !== optIn.pixelId || typeof event.eventId !== 'string' ||
+      !/^[a-f0-9]{32}$/.test(event.eventId)) return;
+  // The SDK sees the current URL. Keep a valid ad click but no other
+  // query parameters or arbitrary fragments from the checkout link.
+  const click = new URLSearchParams(location.search).get('fbclid');
+  const url = location.pathname + (click && /^[A-Za-z0-9_-]{1,500}$/.test(click) ? '?fbclid='+click : '')
+    + (location.hash==='#order' ? '#order' : '');
+  if (location.search || location.hash) history.replaceState(history.state, '', url);
+  if (!window.fbq) {
+    const queue = function () {
+      if (queue.callMethod) queue.callMethod.apply(queue, arguments);
+      else queue.queue.push(arguments);
+    };
+    queue.push = queue;
+    queue.loaded = true;
+    queue.version = '2.0';
+    queue.queue = [];
+    window.fbq = queue;
+    if (!window._fbq) window._fbq = queue;
+    const script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+    document.head.append(script);
+  }
+  const fbq = window.fbq;
+  fbq('set', 'autoConfig', false, event.pixelId);
+  fbq('init', event.pixelId);
+  fbq('trackSingle', event.pixelId, 'Purchase', {
+    currency: 'BDT', value: result.total, content_type: 'product', content_ids: [slug], num_items: quantity
+  }, {eventID: event.eventId});
+}
+
 export function initDetail(site, product, revision, ui) {
   document.querySelectorAll('.pd-gallery').forEach(box => initGallery(box, site.slides));
   const form = document.getElementById('pd-form');
@@ -396,6 +465,7 @@ export function initDetail(site, product, revision, ui) {
   const get = id => form.querySelector('#pd-' + id);
   const error = form.querySelector('.pd-error');
   const submit = form.querySelector('.pd-submit');
+  const consent = purchaseConsent(submit);
   const fields = form.elements;
   let quantity = 1;
   let pending = false;
@@ -560,7 +630,7 @@ export function initDetail(site, product, revision, ui) {
   form.noValidate = true;
   form.addEventListener('submit', async event => {
     event.preventDefault();
-    if (pending || quote) return;
+    if (!form.isConnected || pending || quote) return;
     if (!applied && coupon.value.trim()) {
       await applyCoupon();
       if (applied) showCoupon('ছাড়ের পর মোট মূল্য দেখে অর্ডার নিশ্চিত করুন।');
@@ -583,6 +653,9 @@ export function initDetail(site, product, revision, ui) {
     const fingerprint = JSON.stringify(body);
     // A retry with the same details must reuse the key if the original response was lost.
     if (attempt?.fingerprint !== fingerprint) attempt = {fingerprint, requestId: orderKey()};
+    // Consent is specific to this submission and never changes the order retry key.
+    const metaPurchase = purchaseOptIn(consent);
+    if (consent) consent.input.disabled = true;
     pending = true;
     options.inert = true;
     error.hidden = true;
@@ -595,7 +668,7 @@ export function initDetail(site, product, revision, ui) {
       const response = await fetch('/api/order', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: JSON.stringify({...body, requestId: attempt.requestId}),
+        body: JSON.stringify({...body, requestId: attempt.requestId, metaPurchase}),
         signal: abort.signal
       });
       const result = await response.json();
@@ -629,6 +702,11 @@ export function initDetail(site, product, revision, ui) {
         ui.shopping.complete(result.id);
         form.replaceWith(receipt);
         receipt.focus();
+        try {
+          trackPurchase(metaPurchase, result, product.slug, selection.quantity);
+        } catch {
+          // Blocking the pixel must never turn a confirmed order into a failed checkout.
+        }
         return;
       } else {
         throw new Error('Unexpected order response');
@@ -641,6 +719,7 @@ export function initDetail(site, product, revision, ui) {
         pending = false;
         options.inert = false;
         form.querySelectorAll('fieldset').forEach(group => { group.disabled = false; });
+        if (consent) consent.input.disabled = false;
         submit.disabled = false;
         submit.removeAttribute('aria-busy');
         update();

@@ -642,6 +642,9 @@
 .pd-summary b, .pd-receipt b { font-size: 24px; color: var(--rose-ink); }
 .btn.pd-submit { padding-inline: 14px; }
 .pd-submit[disabled] { opacity: .6; cursor: wait; }
+.pd-card .pd-meta { align-items: flex-start; gap: 10px; padding: 12px; font-size: 15px; }
+.pd-meta input { flex: none; width: 20px; height: 20px; margin: 2px 0 0; accent-color: var(--accent); cursor: pointer; }
+.pd-meta small { margin-top: 4px; line-height: 1.55; }
 .pd-card .pd-terms { text-align: center; font-size: 13px; }
 .pd-error { color: #a31a2a; }
 .pd-card.pd-receipt { text-align: center; font-size: 17px; max-width: 660px; gap: 12px; }

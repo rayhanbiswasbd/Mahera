@@ -20,6 +20,12 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     $yesterday = $day->modify('-1 day')->format('Y-m-d');
     $read = static fn(string $date) => $admin($route.'?from='.$date.'&to='.$date);
     $report = static fn() => $read($today);
+    $checkDaily = static function (int $offset, array $summary, int $adExpense) use ($admin): void {
+        $daily = $admin('/api/dashboard')['daily']['days'][$offset];
+        check(array_key_exists('bookProfit',$daily) && $daily['bookProfit'] === $summary['profit']
+            && $daily['revenue'] === $summary['revenue'] && $daily['delivered'] === $summary['delivered']
+            && $daily['adExpense'] === $adExpense, 'Daily dashboard matches single-day FIFO and booked ads');
+    };
     $status = static fn(string $id, string $status) => $admin('/api/status', compact('id','status'));
     $entry = static fn(array $fields) => $fields + ['requestId'=>bin2hex(random_bytes(16)), 'date'=>$today];
     $post = static fn(array $fields, int $code=200) => $admin($route, $entry($fields), $code);
@@ -34,6 +40,7 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     check($initial['summary']['revenue'] === $admin('/api/dashboard')['deliveredValue']
         && $initial['summary']['partial'] === 1 && $initial['summary']['missing'] > 0
         && $initial['summary']['profit'] === null, 'Existing uncosted sales and partial delivery need review');
+    $checkDaily(0,$report()['summary'],0);
     $encoded = json_encode($initial, JSON_THROW_ON_ERROR);
     foreach (['Manual customer','01900000765','test@example.org','fixture-001','fake-secret-key'] as $private) {
         check(!str_contains($encoded, $private), 'No customer or merchant details in stock and finance');
@@ -53,6 +60,7 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
         && $legacyRow['date']===$yesterday,'No invented courier waiting time for an undated legacy delivery');
     check($past['legacy'] === 1 && $past['revenue'] === 1120 && $past['missing'] === 2
         && $past['profit'] === null, 'Legacy date fallback uses the local order day and flags missing FIFO cost');
+    $checkDaily(1,$past,0);
     // Keep the old invoices and snapshots, but settle them as returned to isolate the arithmetic below.
     foreach ($admin('/api/orders', ['pageSize'=>100])['orders'] as $prior) {
         if ($prior['status'] !== 'cancelled') $status($prior['id'], 'returned');
@@ -120,6 +128,7 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     check($summary['purchases'] === 1800 && $summary['expenses'] === 170 && $summary['loss'] === 300
         && $summary['profit'] === -470 && $read($yesterday)['summary']['purchases'] === 1000,
         'Separate acquisition cost from daily expense and write-off');
+    $checkDaily(0,$summary,170);
     check($stock($data,$a)['onHand'] === 5 && $stock($data,$a)['threshold'] === 2 && !$stock($data,$a)['low']
         && $stock($data,$b)['onHand'] === 1 && $stock($data,$b)['low'], 'Current stock spans report dates');
 
@@ -171,6 +180,8 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     $summary = $report()['summary'];
     check($summary['paid'] === 600 && $summary['fees'] === 50 && $summary['due'] === $remaining
         && $summary['profit'] === $manual['total']-1900-300-170-50, 'Only the courier fee reduces profit');
+    $checkDaily(0,$summary,170);
+    $checkDaily(1,$read($yesterday)['summary'],0);
     $dashboard = $admin('/api/dashboard')['business'];
     $month = $admin($route);
     check($dashboard['profit'] === $month['summary']['profit'] && $dashboard['due'] === $remaining
@@ -192,10 +203,13 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     check($data['summary']['unmatched'] === 1 && $data['summary']['profit'] === null && $order['due'] === -650
         && $stock($data,$a)['onHand'] === 5 && $stock($data,$b)['onHand'] === 1,
         'Returned order restores stock and flags the unreconciled transfer');
+    $checkDaily(0,$data['summary'],170);
+    $checkDaily(1,$read($yesterday)['summary'],0);
     $void($paid['id']);
     $void($threshold['id']);
     $void($bill['id']);
     $data = $report();
+    $checkDaily(0,$data['summary'],0);
     $reversed = array_column($data['entries'], null, 'id')[$bill['id']];
     check($data['summary']['profit'] === -300 && $data['summary']['unmatched'] === 0
         && $data['summary']['expenses'] === 0 && $stock($data,$a)['threshold'] === 3
@@ -215,17 +229,21 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     $summary = $report()['summary'];
     check($summary['partial'] === 1 && $summary['revenue'] === 0 && $summary['profit'] === null,
         'Partial delivery is never assumed fully paid');
+    $checkDaily(0,$summary,0);
     $status($id, 'delivered');
     $data = $report();
     check($data['summary']['missing'] === 2 && $data['summary']['profit'] === null
         && $data['summary']['missingItems'][0]['size'] === $set['sizes'][1]
         && $data['summary']['due'] === $web['total'], 'Unbooked COD and explicit unknown unit costs');
+    $checkDaily(0,$data['summary'],0);
+    $checkDaily(1,$read($yesterday)['summary'],0);
     $correction = $post(['sku'=>$c,'quantity'=>2,'unitCost'=>400,'reference'=>'invoice-2'] + $purchase);
     check($report()['summary']['profit'] === $web['total']-800-300, 'Backfill purchase before same-day dispatch');
     $status($id,'lost');
     $summary = $report()['summary'];
     check($summary['loss'] === 1100 && $summary['cost'] === 0 && $summary['profit'] === -1100,
         'Lost parcel costs stock once without a sale');
+    $checkDaily(0,$summary,0);
     $status($id,'cancelled');
     $void($correction['id']);
     check($stock($report(),$c)['available'] === 0 && $report()['summary']['profit'] === -300,
@@ -241,6 +259,7 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     $post(['date'=>$sold->format('Y-m-d'),'sku'=>$c,'quantity'=>2,'reference'=>'invoice-3'] + $purchase);
     $post(['sku'=>$c,'quantity'=>2,'reference'=>'invoice-4'] + $purchase);
     check($stock($report(),$c)['available'] === 2, 'Earlier delivery consumed the first lot before restock');
+    $checkDaily(2,$read($sold->format('Y-m-d'))['summary'],0);
     $post(['date'=>$yesterday,'sku'=>$c] + $shrink, 409);
     check($stock($report(),$c)['available'] === 2, 'Rejected backdated withdrawal leaves stock intact');
     check($public === $guest('/api/site') && $catalog === $admin('/api/admin/site')

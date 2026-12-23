@@ -5,7 +5,8 @@ ini_set('display_errors', '0');
 header('X-Content-Type-Options: nosniff');
 header('X-Frame-Options: DENY');
 header('Referrer-Policy: strict-origin-when-cross-origin');
-header("Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+$policy = "Content-Security-Policy: default-src 'self'; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'";
+header($policy);
 header('Cache-Control: no-store');
 $path = explode('?', $_SERVER['REQUEST_URI'], 2)[0];
 if (str_starts_with($path, '/api/')) {
@@ -27,7 +28,7 @@ function missing(): never
 }
 
 // Serve a fixed set of file types on the local server and on Apache.
-if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
+if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|facebook-ads|meta-pixel|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
     $file = str_starts_with($path, '/uploads/')
         ? (getenv('MAHERA_UPLOADS') ?: __DIR__.'/uploads').'/'.basename($path)
         : __DIR__.$path;
@@ -46,7 +47,7 @@ if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-
 }
 
 // Each admin page loads the same private app shell. The API enforces sign-in.
-$adminPages = ['new-order','web-orders','orders','all-orders','products','steadfast','fraud-check',
+$adminPages = ['new-order','web-orders','orders','all-orders','products','steadfast','fraud-check','facebook-ads','meta-pixel',
     'stock','purchases','expenses','profit','payments','sales','customers','notifications','coupons','returns',
     'home','product-page','slides','contact','checkout','site','password'];
 if (in_array($path, ['/admin', '/admin/', '/admin.html'], true)
@@ -70,7 +71,8 @@ require dirname(__DIR__).'/app/api.php';
 header('Content-Type: text/html; charset=utf-8');
 try {
     $storage = Mahera\directory(getenv('MAHERA_STORAGE') ?: dirname(__DIR__).'/storage');
-    $data = Mahera\siteData(Mahera\database($storage), true);
+    $db = Mahera\database($storage);
+    $data = Mahera\siteData($db, true);
     require dirname(__DIR__).'/app/seo.php';
     if ($discovery) {
         Mahera\discovery($path, $data['site']);
@@ -107,6 +109,18 @@ try {
         $query = $_SERVER['QUERY_STRING'] ?? '';
         header('Location: '.$canonicalPath.($query === '' ? '' : '?'.$query), true, 301);
         exit;
+    }
+    if ($product && $site['showOrder']) {
+        try {
+            $pixel = Mahera\metaPixelPublic($db);
+            if ($pixel) {
+                $data['metaPurchase'] = $pixel;
+                header($policy."; script-src 'self' https://connect.facebook.net; img-src 'self' https://www.facebook.com"
+                    ."; connect-src 'self' https://www.facebook.com https://connect.facebook.net");
+            }
+        } catch (Throwable) {
+            error_log('Mahera purchase settings unavailable');
+        }
     }
     $base = 'https://'.$site['domain'];
     $tokens = [

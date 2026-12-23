@@ -21,7 +21,7 @@ function client(string $base): Closure
         curl_reset($curl); // Retains the in-memory cookie jar for this browser.
         curl_setopt_array($curl, [
             CURLOPT_URL => $base . $path, CURLOPT_PROXY => '', CURLOPT_COOKIEFILE => '',
-            CURLOPT_TIMEOUT => 10, CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_TIMEOUT => 10, CURLOPT_RETURNTRANSFER => true, CURLOPT_USERAGENT => 'MaheraCheckoutTest/1',
         ]);
         if ($data !== null) {
             $headers = $withCsrf ? ["X-CSRF-Token: $csrf"] : [];
@@ -513,7 +513,7 @@ function exercise(string $base, string $temp): void
     foreach (['/admin/', '/admin.html', '/admin/orders/', '/admin/new-order', '/admin/web-orders', '/admin/orders', '/admin/all-orders',
         '/admin/sales', '/admin/customers', '/admin/notifications', '/admin/coupons','/admin/returns',
         '/admin/stock', '/admin/purchases', '/admin/expenses', '/admin/profit', '/admin/payments',
-        '/admin/products', '/admin/steadfast', '/admin/fraud-check', '/admin/home', '/admin/product-page', '/admin/slides',
+        '/admin/products', '/admin/steadfast', '/admin/fraud-check', '/admin/facebook-ads', '/admin/meta-pixel', '/admin/home', '/admin/product-page', '/admin/slides',
         '/admin/contact', '/admin/checkout', '/admin/site', '/admin/password'] as $adminUrl) {
         check($guest($adminUrl) === $adminShell, 'Shared admin shell at '.$adminUrl);
     }
@@ -525,7 +525,7 @@ function exercise(string $base, string $temp): void
         '/inventory.js','/inventory.css','/spending.js','/spending.css',
         '/packing.js','/packing.css','/restock.js','/restock.css','/csv.js',
         '/push.js','/customer-tools.js','/customer-tools.css','/reconciliation.js','/reconciliation.css',
-        '/fraud.js','/fraud.css','/advance.js','/advance.css','/returns.js','/returns.css','/coupons.js','/coupons.css','/tracking.js','/tracking.css',
+        '/facebook-ads.js','/facebook-ads.css','/meta-pixel.js','/meta-pixel.css','/fraud.js','/fraud.css','/advance.js','/advance.css','/returns.js','/returns.css','/coupons.js','/coupons.css','/tracking.js','/tracking.css',
         '/stickers.js','/stickers.css','/install.js','/admin-sw.js','/admin.webmanifest'] as $asset) {
         check($guest($asset) === file_get_contents(dirname(__DIR__).'/public'.$asset), 'Served admin asset '.$asset);
     }
@@ -643,6 +643,8 @@ function exercise(string $base, string $temp): void
     exerciseOrderHistory($guest,$admin,$temp);
     exerciseInventory($guest,$admin,$temp);
     exerciseManualPrices($guest,$admin);
+    exerciseFacebookAds($guest,$admin,$temp);
+    exerciseMetaPixel($guest,$admin,$temp);
     exercisePush($guest,$admin,$other,$temp,$password);
     $hidden['site']['showReviews'] = $hidden['site']['showHero'] = false;
     $hidden['site']['showContact'] = $hidden['site']['showFloating'] = false;
@@ -664,6 +666,8 @@ function exercise(string $base, string $temp): void
 }
 
 require_once __DIR__.'/fraud.php';
+require_once __DIR__.'/facebook_ads.php';
+require_once __DIR__.'/meta_pixel.php';
 require_once __DIR__.'/order_watch.php';
 require_once __DIR__.'/order_history.php';
 require_once __DIR__.'/manual.php';
@@ -682,7 +686,7 @@ require_once __DIR__.'/returns.php';
 require_once __DIR__.'/tracking.php';
 $root = dirname(__DIR__);
 foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/index.php', 'tests/check.php', 'tests/courier-router.php',
-    'app/fraud.php','tests/fraud.php','app/push.php','tests/push.php',
+    'app/meta_pixel.php','tests/meta_pixel.php','app/facebook_ads.php','tests/facebook_ads.php','app/fraud.php','tests/fraud.php','app/push.php','tests/push.php',
     'app/customer_tools.php','tests/customer_tools.php','app/adjustment.php',
     'app/reconciliation.php','tests/reconciliation.php',
     'app/coupons.php','tests/coupons.php','app/returns.php','tests/returns.php','app/tracking.php','tests/tracking.php',

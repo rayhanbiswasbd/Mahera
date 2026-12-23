@@ -455,13 +455,15 @@ function dashboard(PDO $db): array
         $work = $countsQuery->fetch();
         $countsQuery->closeCursor();
         $watch = orderWatch($db,$today,$scheduled);
-        $business = businessReport($db,[],true);
+        $ledger = array_fill_keys(array_slice(array_keys($days),-7), []);
+        $business = businessReport($db,[],true,$ledger);
+        $dailyReport = dailyDashboard($db,$ledger);
         $db->commit();
     } catch (Throwable $error) {
         $db->rollBack();
         throw $error;
     }
-    return ['counts' => $counts, 'work' => $work, 'watch' => $watch, 'deliveredValue' => $deliveredValue, 'days' => array_values($days), 'recent' => $recent, 'business'=>$business,
+    return ['counts' => $counts, 'work' => $work, 'watch' => $watch, 'deliveredValue' => $deliveredValue, 'days' => array_values($days), 'recent' => $recent, 'business'=>$business, 'daily'=>$dailyReport,
         'steadfastConfigured'=>steadfastAccount($db) !== null];
 }
 
@@ -890,7 +892,7 @@ function fraudCheck(PDO $db, string $storage, array $body, callable $send, bool 
     return ['report'=>$report, 'cached'=>false];
 }
 
-function dispatch(callable $send, callable $lookup, callable $push): array
+function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions): array
 {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -910,6 +912,8 @@ function dispatch(callable $send, callable $lookup, callable $push): array
         '/api/admin/coupons' => ['GET','POST'], '/api/admin/returns' => ['POST'],
         '/api/admin/business' => ['GET','POST'],
         '/api/admin/sales' => ['POST'], '/api/admin/clients' => ['POST'],
+        '/api/admin/facebook-ads' => ['GET','POST'],
+        '/api/admin/meta-pixel' => ['GET','POST'],
         '/api/admin/alerts' => ['GET','POST'],
         '/api/admin/push' => ['POST'], '/api/admin/customer-tools' => ['POST'],
         '/api/admin/reconciliation' => ['POST'],
@@ -936,11 +940,19 @@ function dispatch(callable $send, callable $lookup, callable $push): array
     if ($path === '/api/track') return trackOrder($db,requestBody());
     if ($path === '/api/order') {
         $createdPhone = null;
-        $receipt = placeOrder($db, requestBody(), $createdPhone);
+        $body = requestBody();
+        $receipt = placeOrder($db, $body, $createdPhone);
         if ($createdPhone !== null) {
             // Order already committed. Keep network work outside the transaction and response.
             ignore_user_abort(true);
-            register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push) {
+            $purchase = null;
+            try {
+                $purchase = metaPurchasePlan($db,$body['metaPurchase'] ?? null,$receipt['id']);
+                if ($purchase) $receipt['metaPurchase'] = $purchase['browser'];
+            } catch (Throwable) {
+                error_log('Mahera purchase tracking unavailable');
+            }
+            register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions) {
                 if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
                 elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
                 elseif (PHP_SAPI === 'cli-server') {
@@ -957,6 +969,13 @@ function dispatch(callable $send, callable $lookup, callable $push): array
                 } catch (Throwable) {
                     // Never include phone numbers, keys or external errors in the receipt or logs.
                     error_log('Mahera web order verification unavailable');
+                }
+                if (isset($purchase['event'])) {
+                    try {
+                        metaPurchaseSend($db,$storage,$purchase,$conversions);
+                    } catch (Throwable) {
+                        error_log('Mahera purchase delivery unavailable');
+                    }
                 }
             });
         }
@@ -985,6 +1004,14 @@ function dispatch(callable $send, callable $lookup, callable $push): array
     }
     if ($method === 'POST' && !hash_equals($session['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
         fail(403, 'সেশনটি আর বৈধ নয়। পেজ রিলোড করে আবার চেষ্টা করুন।');
+    }
+    if ($path === '/api/admin/meta-pixel') {
+        session_write_close();
+        return metaPixelSettings($db,$storage,$method==='POST' ? requestBody() : null);
+    }
+    if ($path === '/api/admin/facebook-ads') {
+        session_write_close();
+        return manageFacebookAds($db, $storage, $method === 'POST' ? requestBody() : null, $ads);
     }
     if ($path === '/api/admin/fraud-retry') {
         session_write_close();
@@ -1033,6 +1060,9 @@ function dispatch(callable $send, callable $lookup, callable $push): array
 require_once __DIR__ . '/validation.php';
 require_once __DIR__ . '/steadfast.php';
 require_once __DIR__ . '/fraud.php';
+require_once __DIR__ . '/facebook_ads.php';
+require_once __DIR__ . '/meta_pixel.php';
+require_once __DIR__ . '/daily.php';
 require_once __DIR__ . '/order_filters.php';
 require_once __DIR__ . '/order_watch.php';
 require_once __DIR__ . '/order_history.php';
@@ -1051,12 +1081,12 @@ if (defined('MAHERA_RENDER')) {
     return;
 }
 
-function serveApi(callable $send, callable $lookup, callable $push): void
+function serveApi(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions): void
 {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     try {
-        $json = json_encode(dispatch($send, $lookup, $push), JSON_FLAGS);
+        $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions), JSON_FLAGS);
         if (PHP_SAPI === 'cli-server' && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/order'
             && !ini_get('zlib.output_compression')) {
             header('Content-Length: '.strlen($json));
@@ -1072,4 +1102,4 @@ function serveApi(callable $send, callable $lookup, callable $push): void
     }
 }
 
-serveApi(__NAMESPACE__ . '\\steadfastHttp', __NAMESPACE__ . '\\fraudHttp', __NAMESPACE__ . '\\sendWebPush');
+serveApi(__NAMESPACE__ . '\\steadfastHttp', __NAMESPACE__ . '\\fraudHttp', __NAMESPACE__ . '\\sendWebPush', __NAMESPACE__ . '\\facebookAdsHttp', __NAMESPACE__ . '\\metaPixelHttp');

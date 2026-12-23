@@ -4,7 +4,7 @@
 
 A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-on-delivery orders, Steadfast courier bookings, parcel history, stock, returns and sales reports from a phone or desktop.
 
-**Owner & developer** [rayhanbiswas (@rayhanbiswasbd)](https://github.com/rayhanbiswasbd) · [Source code](https://github.com/rayhanbiswasbd/custom-e-commerce-website) · [Apache 2.0](LICENSE)
+**Owner & developer** [rayhanbiswas (@rayhanbiswasbd)](https://github.com/rayhanbiswasbd) · [Source code](https://github.com/rayhanbiswasbd/Mahera) · [Apache 2.0](LICENSE)
 
 ## মাহেরা • বাংলা অনলাইন পোশাকের দোকান
 
@@ -39,8 +39,8 @@ A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-
 কম্পিউটারে PHP 8.3 বা পরবর্তী সংস্করণ, PDO SQLite, SQLite 3.35+, mbstring, fileinfo, session ও Argon2id লাগবে। PHP চালু আছে কি না দেখতে টার্মিনালে `php -v` ও `php -m` চালান। দোকান চালাতে Node.js বা আলাদা ডেটাবেস সার্ভার লাগে না।
 
 ```sh
-git clone https://github.com/rayhanbiswasbd/custom-e-commerce-website.git
-cd custom-e-commerce-website
+git clone https://github.com/rayhanbiswasbd/Mahera.git
+cd Mahera
 ```
 
 1. রিপোজিটরি ক্লোন বা ZIP খুলে যে ফোল্ডারে `app`, `public` ও `start.cmd` আছে সেখানে যান।
@@ -123,7 +123,7 @@ php -d upload_max_filesize=5M -d post_max_size=8M -d display_errors=0 -S 127.0.0
 
 <a name="menu"></a>
 
-## অ্যাডমিনের ২৫টি পেজ
+## অ্যাডমিনের ২৭টি পেজ
 
 লগইন করে পাশের মেনুতে বিভাগ খুলুন। মোবাইলে উপরের মেনু বোতাম ব্যবহার করুন। টেবিলের প্রথম কলাম থেকে এই গাইডের সংশ্লিষ্ট অংশে যেতে পারবেন। সরাসরি পেজ খুলতে নিজের সাইটের ঠিকানার শেষে দ্বিতীয় কলামের পথটি দিন।
 
@@ -141,6 +141,8 @@ php -d upload_max_filesize=5M -d post_max_size=8M -d display_errors=0 -S 127.0.0
 | [রিটার্ন ও এক্সচেঞ্জ](#returns) | `/admin/returns` | ফেরত, বদল ও সমন্বয় |
 | [ফ্রড চেক](#fraud) | `/admin/fraud-check` | ডেলিভারি ইতিহাস ও API সেটিংস |
 | [সেলস রিপোর্ট](#sales) | `/admin/sales` | বিক্রি, এলাকা, সাইজ ও CSV |
+| [Pixel ও CAPI](#meta-pixel) | `/admin/meta-pixel` | ক্রেতার সম্মতিতে ওয়েব অর্ডারের Purchase ইভেন্ট পাঠানো ও সার্ভারের ফল দেখা |
+| [Facebook Ads](#facebook-ads) | `/admin/facebook-ads` | অ্যাকাউন্ট যুক্ত করা ও গত ৭ দিনের বিজ্ঞাপনের রিপোর্ট |
 | [কাস্টমার](#customers) | `/admin/customers` | ক্রেতা, কল, নোট ও ব্ল্যাকলিস্ট |
 | [স্টক](#stock) | `/admin/stock` | মজুত, মূল্য ও ক্রয় পরিকল্পনা |
 | [ক্রয়](#buying) | `/admin/purchases` | চালান ও সরবরাহকারী |
@@ -838,6 +840,85 @@ MH-123456ABCDEF,900,100,PAY-01
 
 </details>
 
+<a name="meta-pixel"></a>
+
+## Meta Pixel ও Conversions API
+
+**রিপোর্ট ও গ্রাহক → [Pixel ও CAPI](http://127.0.0.1:8765/admin/meta-pixel)** থেকে মালিক ট্র্যাকিং চালু বা বন্ধ করতে পারেন। প্রথমবার এটি বন্ধ থাকে। PHP চেকআউটে নতুন অর্ডার সফলভাবে সেভ হলে সম্মতি দেওয়া ক্রেতার জন্য `Purchase` পাঠানো হয়। ক্যাশ অন ডেলিভারির ক্ষেত্রে এটি অর্ডার নেওয়ার সময়ের তথ্য। ডেলিভারি, টাকা পাওয়া বা পরবর্তী বাতিলের হিসাব দেখতে দোকানের অর্ডার ও লাভ–ক্ষতির রিপোর্ট ব্যবহার করুন।
+
+![Pixel ID, ঐচ্ছিক টোকেন ও সার্ভার ইভেন্টের অবস্থা দেখানো নমুনা সেটিংস](docs/screenshots/meta-pixel.png)
+
+### সংযোগ ও যাচাই
+
+1. [Meta Events Manager](https://business.facebook.com/events_manager2/) খুলে **Data sources** থেকে ওয়েবসাইটের Pixel বা Dataset বেছে নিন। প্রথমবার হলে ওয়েবসাইটের ডেটা সোর্স তৈরি করুন। **Settings** থেকে **Pixel ID** বা **Dataset ID** কপি করুন। বিজ্ঞাপন অ্যাকাউন্টের নম্বর এখানে দেবেন না।
+2. একই ডেটা সোর্সে **Settings → Conversions API → Set up manually → Generate access token** খুলুন। বোতামটি না থাকলে ব্যবসার developer অনুমতি দেখুন। [Meta-র সেটআপ নির্দেশনা](https://developers.facebook.com/documentation/ads-commerce/conversions-api/get-started) দেখুন। Facebook Ads রিপোর্টের `ads_read` টোকেনটি আলাদা।
+3. Mahera-তে ID ও নতুন টোকেন দিন। **Purchase ট্র্যাকিং চালু করুন** বেছে **সেটিংস সেভ করুন** চাপুন। শুধু ব্রাউজারের Pixel চাইলে প্রথমবার টোকেন খালি রাখুন। সেভ করলেই কোনো পরীক্ষামূলক কেনাকাটা পাঠানো হয় না। Meta টোকেন গ্রহণ করে কি না প্রথম সম্মত অর্ডারের পর জানা যাবে।
+4. ক্রেতা পণ্যের অর্ডার ফর্মে নিজে সম্মতি দিলে Pixel ও সার্ভার একই ইভেন্ট আইডি ব্যবহার করে। [Meta এই আইডি দিয়ে একই অর্ডারের দুই ইভেন্ট মেলায়](https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events/)। ঘটনা যাচাই করতে Events Manager-এ ডেটা সোর্সের **Overview** ও **Diagnostics** দেখুন। Mahera-তে **রিফ্রেশ** চাপলে সার্ভার থেকে পাঠানো ইভেন্টের ফল দেখা যায়। Meta গ্রহণ করা এবং বিজ্ঞাপনের কারণে বিক্রি হিসেবে দেখানো আলাদা। ব্রাউজার এক্সটেনশন Pixel আটকে দিলেও সার্ভার থেকে পাঠানো সম্ভব।
+5. একই ID-তে টোকেন ঘর খালি রেখে সেভ করলে আগের টোকেন থাকবে। নতুন টোকেন দিয়ে সেভ করলে বদলাবে। **সেভ করা টোকেন মুছে ফেলুন** বেছে সেভ করলে শুধু Pixel চলবে। ID বদলালে আগের টোকেন সরবে। ID বা টোকেন বদলালে আগের ফলাফলের কাউন্টারও রিসেট হবে। ট্র্যাকিং বন্ধ রেখে সেটিংস রাখা যায়। **সংযোগ সরান** দিয়ে নিশ্চিত করলে Mahera থেকে সংযোগ মুছবে। Meta-তে টোকেন বাতিলের জন্য সেখানকার অনুমতি ব্যবস্থাপনা ব্যবহার করুন।
+
+### কোন তথ্য পাঠানো হয়
+
+- সম্মতি প্রতিটি অর্ডারের জন্য ঐচ্ছিক। সম্মতি না দিলে, অর্ডার ব্যর্থ হলে, একই অনুরোধ আবার এলে, অ্যাডমিন ম্যানুয়াল অর্ডার করলে বা WhatsApp লিংক খুললে নতুন Purchase পাঠানো হয় না।
+- চূড়ান্ত মূল্য কুপনের ছাড় ও ডেলিভারি চার্জসহ BDT-তে পাঠানো হয়। সঙ্গে থাকে পণ্যের স্লাগ, পরিমাণ ও অর্ডার নম্বর থেকে আলাদা ইভেন্ট আইডি। ব্রাউজারে Pixel আইপি, ব্রাউজারের তথ্য ও কুকি ব্যবহার করতে পারে। Meta-র স্বয়ংক্রিয় ফর্ম ম্যাচিং বন্ধ রাখুন।
+- সার্ভার সম্মতি পেলে ফোন নম্বর দেশের কোডসহ SHA-256 হ্যাশ করে পাঠায়। সঙ্গে থাকে ব্রাউজারের user agent, পণ্যের URL ও পাওয়া গেলে বিজ্ঞাপনের ক্লিক বা ব্রাউজার শনাক্তকারী। নাম, ঠিকানা এবং সরাসরি ফোন নম্বর সার্ভার ইভেন্টে যায় না। সাইটের গোপনীয়তা নোটে এই ব্যবহার ব্যাখ্যা করুন।
+- টোকেন চ্যাট, স্ক্রিনশট বা Git-এ দেবেন না। ডেটাবেস ও `storage/meta-pixel.key` নিরাপদে ব্যাকআপ রাখুন। সার্ভারের জন্য PHP cURL ও OpenSSL দরকার। প্রকাশিত সাইটে HTTPS এবং সঠিক ডোমেইন ব্যবহার করুন। অর্ডারের উত্তর দেওয়ার পর সার্ভার ইভেন্ট পাঠানোর চেষ্টা হয়। নেটওয়ার্ক বা 5xx ত্রুটিতে একই আইডিতে আর একবার চেষ্টা হয়। দীর্ঘমেয়াদি পুনঃপাঠের কিউ নেই।
+- এই সুবিধার জন্য PHP ব্যাকএন্ডসহ সাইট চালাতে হবে। Cloudflare Pages-এর স্ট্যাটিক WhatsApp সংস্করণে অর্ডার সেভের API নেই। সেখানে টোকেন, কী বা ডেটাবেস আপলোড করবেন না।
+
+<a name="facebook-ads"></a>
+
+## Facebook Ads অ্যাকাউন্ট যুক্ত করা
+
+PHP অ্যাডমিনে লগইন করে **রিপোর্ট ও গ্রাহক → [Facebook Ads](http://127.0.0.1:8765/admin/facebook-ads)** খুলুন। এই সুবিধার জন্য PHP cURL, OpenSSL ও HTTPS প্রয়োজন। স্থানীয় পরীক্ষায় `127.0.0.1` ব্যবহার করা যায়। স্ট্যাটিক WhatsApp সাইটে এই অ্যাডমিন সংযোগ থাকে না।
+
+### Ad Account ID কোথায় পাবেন
+
+1. [Meta Ads Manager](https://adsmanager.facebook.com/) খুলে যে অ্যাকাউন্টের বিজ্ঞাপন দেখতে চান সেটি বেছে নিন।
+2. [Meta-র নির্দেশনা](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started) অনুযায়ী বাঁ দিকের নিচে **Ad account settings → Account overview** খুলে অ্যাকাউন্ট নম্বরটি কপি করুন।
+3. Mahera-র **Ad Account ID** ঘরে শুধু সংখ্যা বা `act_` সহ নম্বর দিন। উদাহরণ হিসেবে `act_123456789012345`। Facebook Page ID, Pixel ID ও Business Portfolio ID আলাদা।
+
+### Access Token কীভাবে নেবেন
+
+1. বিজ্ঞাপন অ্যাকাউন্টের রিপোর্ট দেখার অনুমতি আছে এমন Facebook প্রোফাইল ব্যবহার করুন। [Meta for Developers](https://developers.facebook.com/apps/) থেকে নিজের Marketing API অ্যাপটি খুলুন। প্রথমবার হলে [ডেভেলপার হিসেবে নিবন্ধন](https://developers.facebook.com/documentation/development/register) করে [Create App](https://developers.facebook.com/apps/creation/) খুলুন। অ্যাপের নাম, যোগাযোগের ইমেইল ও বিজ্ঞাপনের রিপোর্ট দেখার উপযোগী Marketing API use case বেছে [অ্যাপ তৈরির ধাপগুলো](https://developers.facebook.com/documentation/development/create-an-app) শেষ করুন।
+2. [Graph API Explorer](https://developers.facebook.com/tools/explorer/) খুলে **Meta App** থেকে সেই অ্যাপ বাছুন। **User or Page → User Token** নির্বাচন করুন।
+3. **Permissions → Add a Permission** থেকে `ads_read` যোগ করুন। রিপোর্ট পড়তে `ads_management` দেওয়ার দরকার নেই। `ads_read` খুঁজে না পেলে অ্যাপের **Use cases** ও আপনার অ্যাকাউন্টের অনুমতি যাচাই করুন।
+4. **Generate Access Token** চাপুন। অনুমতি নিশ্চিত করলে বোতামের ওপরে টোকেন দেখাবে। [Meta-র নির্দেশনা অনুযায়ী](https://developers.facebook.com/documentation/ads-commerce/marketing-api/get-started/authentication) এই অস্থায়ী টোকেন সাধারণত ১–২ ঘণ্টা কার্যকর থাকে।
+5. বেশি সময় ব্যবহারের জন্য [Access Token Debugger](https://developers.facebook.com/tools/debug/accesstoken/) খুলে টোকেন দিয়ে **Debug** চাপুন। **Extend Access Token** দেখালে সেটি চাপুন। নতুন টোকেনের **Expires** ও **Scopes** অংশে মেয়াদ এবং `ads_read` মিলিয়ে নিন।
+6. টোকেনটি Mahera-র **Access Token** ঘরে পেস্ট করে **যাচাই করে যুক্ত করুন** চাপুন। Facebook পাসওয়ার্ড বা App Secret দেবেন না। চ্যাটে বা স্ক্রিনশটে টোকেন শেয়ার করবেন না।
+
+যাচাই সফল হলে অ্যাকাউন্টের নাম, মুদ্রা, টাইমজোন ও [Meta Insights](https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/ad-account/insights) থেকে গত সাত দিনের খরচ, ইমপ্রেশন ও ক্লিক দেখবেন। **আপডেট** দিয়ে একটি অ্যাকাউন্টের রিপোর্ট আনুন। **অ্যাকাউন্ট যোগ করুন** দিয়ে আরও অ্যাকাউন্ট যুক্ত করতে পারবেন।
+
+বিদেশি মুদ্রার প্রতিটি অ্যাকাউন্টে এক ইউনিটের দাম বাংলাদেশি টাকায় লিখে **রেট সেভ করুন** চাপুন। যেমন কার্ডে ১ USD-এর জন্য ১২৩ টাকা কাটলে ওই USD অ্যাকাউন্টে `123` দিন। এটি উদাহরণ। সেভ করা একই রেট সাত দিনের সব অঙ্কে প্রয়োগ হয়, তাই টাকায় হিসাবটি আনুমানিক। BDT অ্যাকাউন্টে রেট ১ স্থির থাকে।
+
+![Facebook Ads-এর পরীক্ষামূলক অ্যাকাউন্ট ও সাত দিনের নমুনা রিপোর্ট](docs/screenshots/facebook-ads.png)
+
+### ড্যাশবোর্ডে দিনের ফলাফল দেখুন
+
+[ড্যাশবোর্ড](http://127.0.0.1:8765/admin) খুলে **দৈনিক লাভ–ক্ষতি ও বিজ্ঞাপন** অংশে আজ বা আগের ছয় দিনের যেকোনো তারিখের বোতাম চাপুন। এখানে সর্বশেষ সেভ করা রিপোর্ট দেখায়। সব সংযুক্ত অ্যাকাউন্টের নতুন তথ্য আনতে **Meta আপডেট** চাপুন। কোনো অ্যাকাউন্টের আপডেট ব্যর্থ হলে শেষ সফল আপডেটের সময় দেখে নিন। চলতি দিনের ফলাফল বদলাতে পারে।
+
+![ড্যাশবোর্ডে দিনের লাভ–ক্ষতি ও বিজ্ঞাপনের নমুনা ফলাফল](docs/screenshots/facebook-daily.png)
+
+| যা দেখবেন | অর্থ |
+| --- | --- |
+| ইমপ্রেশন ও ক্লিক | কতবার বিজ্ঞাপন দেখানো হয়েছে ও কতবার ক্লিক হয়েছে |
+| CTR ও CPC | প্রতি ১০০ ইমপ্রেশনে ক্লিকের সংখ্যা এবং প্রতি ক্লিকে গড় খরচ |
+| ওয়েবসাইটে কেনাকাটা | Meta Pixel-এর মাধ্যমে বিজ্ঞাপনের সঙ্গে যুক্ত বলে রিপোর্ট করা কেনাকাটা। তথ্য না এলে সংখ্যা অজানা থাকে |
+| মেসেজ | বিজ্ঞাপন থেকে শুরু হওয়া কথোপকথনের সংখ্যা |
+
+Meta-র কেনাকাটা বা কথোপকথন থেকে কোন অর্ডার ডেলিভারি হয়েছে তা নিশ্চিত করা যায় না। লাভ–ক্ষতির জন্য Mahera দোকানের নিজস্ব বিক্রি ও খরচের হিসাব ব্যবহার করে।
+
+### বিজ্ঞাপনের খরচ কীভাবে ধরা হয়
+
+- **দোকানের দিন** ঢাকা সময়ে গণনা হয়। অন্য টাইমজোনের অ্যাকাউন্টের বিজ্ঞাপনের ফলাফল সেই অ্যাকাউন্টের নিজস্ব তারিখ অনুযায়ী দেখায়। ঢাকা সময়ের সঙ্গে মেলাতে সেদিনের মোট বিজ্ঞাপন খরচ টাকায় [খরচ](http://127.0.0.1:8765/admin/expenses) পেজে **বিজ্ঞাপন** খাতে লিখুন।
+- **খাতায় বিজ্ঞাপন খরচ থাকলে** ওই দিনের বাতিল হয়নি এমন সব **বিজ্ঞাপন** এন্ট্রির যোগফলকেই সম্পূর্ণ খরচ ধরা হয়। একটি এন্ট্রি থাকলেও Meta-র খরচ আবার কাটা হয় না। একাধিক অ্যাকাউন্ট থাকলে সবগুলোর খরচ খাতায় অন্তর্ভুক্ত করুন।
+- **খাতায় বিজ্ঞাপন খরচ না থাকলে** সব সংযুক্ত অ্যাকাউন্টের দিন ঢাকা সময়ের সঙ্গে মিললে এবং প্রয়োজনীয় রেট ও হালনাগাদ দৈনিক তথ্য থাকলে ড্যাশবোর্ডে দোকানের লাভ থেকে ওই দিনের মোট বিজ্ঞাপন খরচ বাদ যায়। যেমন খাতায় ১,৫০০ টাকা লাভ ও Meta-তে ৫০০ টাকা খরচ হলে আনুমানিক লাভ ১,০০০ টাকা। এই হিসাব খাতায় কোনো এন্ট্রি তৈরি করে না।
+- **তথ্য অসম্পূর্ণ থাকলে** দোকানের অজানা লাভ বা বিজ্ঞাপনের অজানা খরচকে শূন্য ধরে চূড়ান্ত হিসাব করা হয় না। রেট, তারিখ ও শেষ আপডেট মিলিয়ে নিন। কোনো অ্যাকাউন্ট সংযুক্ত না থাকলে খাতার লাভ–ক্ষতিই দেখবেন।
+
+### টোকেন বদলানো ও সংযোগ সরানো
+
+মেয়াদ শেষ হলে **টোকেন বদলান** দিয়ে একই অ্যাকাউন্ট আবার যাচাই করুন। যাচাই ব্যর্থ হলে আগের টোকেন ও রিপোর্ট থাকবে। **সংযোগ সরান** দিয়ে নিশ্চিত করলে শুধু Mahera-র সংযোগ ও সেভ করা রিপোর্ট সরবে। Meta-তে অনুমতি প্রত্যাহার করতে সেখানকার সেটিংস ব্যবহার করুন। বিজ্ঞাপন চালু, বন্ধ বা বাজেট পরিবর্তন করতে Ads Manager খুলুন।
+
+সার্ভারে টোকেন এনক্রিপ্ট করে রাখা হয়। `storage/facebook-ads.key` ও সংশ্লিষ্ট SQLite ব্যাকআপ ব্যক্তিগত রাখুন। কী হারালে ব্যাকআপ থেকে ফিরিয়ে আনুন। ব্যাকআপ না থাকলে প্রতিটি সংযোগ সরিয়ে নতুন টোকেন দিয়ে আবার যুক্ত করতে হবে।
+
 <a name="sales"></a>
 
 ## সেলস রিপোর্ট ও CSV
@@ -992,6 +1073,8 @@ node tests/browser.cjs
 node tests/mobile.cjs
 node tests/commerce.cjs
 node tests/fraud.cjs
+node tests/facebook-ads.cjs
+node tests/meta-pixel.cjs
 node tests/advance.cjs
 node tests/customer-tools.cjs
 node tests/reconciliation.cjs

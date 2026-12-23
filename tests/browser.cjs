@@ -656,8 +656,8 @@ async function run() {
     assert.deepEqual(await links.evaluateAll(els=>els.map(a=>a.pathname)),
       ['/admin/new-order','/admin/web-orders','/admin/orders']);
     const pages = await sidebar.locator('a[data-view]').evaluateAll(els=>els.map(a=>a.pathname));
-    assert.equal(pages.length,25);
-    assert.equal(new Set(pages).size,25);
+    assert.equal(pages.length,27);
+    assert.equal(new Set(pages).size,27);
     const groups = sidebar.locator('[data-nav-group]');
     const catalog = sidebar.locator('[data-nav-group=catalog]');
     const delivery = sidebar.locator('[data-nav-group=delivery]');
@@ -682,11 +682,13 @@ async function run() {
     assert(await delivery.evaluate(el=>el===document.activeElement));
     console.log('PASS grouped sidebar, keyboard disclosure and closed groups skipped by Tab');
     assert(pages.includes('/admin/coupons') && pages.includes('/admin/returns') && pages.includes('/admin/fraud-check'));
+    assert(pages.includes('/admin/facebook-ads'));
+    assert(pages.includes('/admin/meta-pixel'));
     assert.equal(await toggle.getAttribute('aria-label'),'Collapse');
     await toggle.press('Enter');
     assert.equal(await toggle.getAttribute('aria-expanded'),'false');
     assert(await sidebar.evaluate(el=>el.offsetWidth<=80));
-    assert.equal(await sidebar.locator('a[data-view]:visible').count(),25);
+    assert.equal(await sidebar.locator('a[data-view]:visible').count(),27);
     assert.equal(await sidebar.locator('[data-nav-group]:visible').count(),0);
     await sidebar.locator('[data-view=web]').hover();
     assert(await sidebar.locator('[data-view=web] span').isVisible());

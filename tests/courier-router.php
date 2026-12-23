@@ -12,6 +12,8 @@ if (PHP_SAPI !== 'cli-server' || !$storage || !getenv('MAHERA_STORAGE')
 // A successful storefront order may trigger a lookup after the receipt is committed.
 if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/order'
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/steadfast')
+    && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/meta-pixel'
+    && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/facebook-ads'
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/admin/fraud')) {
     require dirname(__DIR__) . '/public/index.php';
     return;
@@ -162,4 +164,50 @@ $fakePush = static function (array $requests) use ($storage): array {
     file_put_contents($storage.'/push-results',implode(',',array_values($codes))."\n",FILE_APPEND|LOCK_EX);
     return $codes;
 };
-Mahera\serveApi($fake, $fakeFraud, $fakePush);
+$fakeAds = static function (string $id, string $token, bool $insights, array $range=[]): array {
+    if ($token==='expired-token-demo') return ['http'=>400,'body'=>['error'=>['code'=>190,'message'=>$token]]];
+    if ($token==='invalid-token-demo') return ['http'=>403,'body'=>['error'=>['message'=>$token]]];
+    if ($token==='limited-token-demo') return ['http'=>429,'body'=>[]];
+    if ($token==='failed-insights-demo' && $insights) return ['http'=>500,'body'=>['error'=>['message'=>$token]]];
+    if (!in_array($token, ['verified-token-demo','replaced-token-demo','failed-insights-demo'], true)) {
+        throw new RuntimeException('Unexpected ad account token');
+    }
+    if (!$insights) return ['http'=>200, 'body'=>[
+        'id'=>'act_'.($id==='1003'?'999':$id), 'name'=>$id==='1002'?'Demo <Retail>':'Mahera · Demo',
+        'currency'=>in_array($id,['1008','1009'],true)?'BDT':'USD',
+        'timezone_name'=>$id==='1009'?'America/New_York':'Asia/Dhaka', 'secret'=>$token,
+    ]];
+    $today = Mahera\businessToday();
+    if ($range['until']!==$today || $range['since']!==date('Y-m-d',strtotime($today.' -6 days'))) {
+        throw new RuntimeException('Expected a seven-day daily Insights request');
+    }
+    $previous = date('Y-m-d',strtotime($today.' -1 day'));
+    $rows = [
+        ['account_id'=>$id==='1004'?'999':$id, 'spend'=>'10.25', 'clicks'=>'87', 'impressions'=>'2564',
+            'date_start'=>$id==='1005'?$previous:$today, 'date_stop'=>$id==='1006'?'2026-02-30':$today,
+            'actions'=>[
+                ['action_type'=>'purchase','value'=>'8'],
+                ['action_type'=>'offsite_conversion.fb_pixel_purchase','value'=>'5'],
+                ['action_type'=>'onsite_conversion.messaging_conversation_started_7d','value'=>'19'],
+            ]],
+        ['account_id'=>$id, 'spend'=>'116.25', 'clicks'=>'350', 'impressions'=>'16200',
+            'date_start'=>$previous, 'date_stop'=>$previous],
+    ];
+    if ($id==='1007') $rows[]=$rows[0];
+    $result = ['data'=>$id==='1002'?[]:$rows, 'paging'=>['cursors'=>['after'=>$token]]];
+    if ($id==='1010') $result['paging']['next']='https://example.test/?access_token='.$token;
+    return ['http'=>200,'body'=>$result];
+};
+$fakeConversions = static function (string $pixelId, string $token, array $event) use ($storage): array {
+    $log = $storage.'/capi.ndjson';
+    file_put_contents($log,json_encode(compact('pixelId','event'),JSON_THROW_ON_ERROR)."\n",FILE_APPEND|LOCK_EX);
+    if ($token==='expired-capi-token') return ['http'=>400,'body'=>['error'=>['code'=>190,'message'=>$token]]];
+    if ($token==='rejected-capi-token') return ['http'=>200,'body'=>['events_received'=>0]];
+    if ($token==='retry-capi-token' && !is_file($storage.'/capi-retry')) {
+        file_put_contents($storage.'/capi-retry','1');
+        return ['http'=>503,'body'=>null];
+    }
+    if (!in_array($token,['simulated-capi-token','retry-capi-token'],true)) throw new RuntimeException('Unexpected token');
+    return ['http'=>200, 'body'=>['events_received'=>1]];
+};
+Mahera\serveApi($fake, $fakeFraud, $fakePush, $fakeAds, $fakeConversions);
