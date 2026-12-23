@@ -1,0 +1,137 @@
+Mahera  •  একবার ZIP আপলোড করে cPanel-এ চালুর নির্দেশিকা
+সংস্করণ 458c7c5  |  maherabd.com  |  PHP 8.3 + SQLite
+
+এটি নতুন করে ইনস্টল করার প্যাকেজ। শুধু Mahera-cPanel-458c7c5.zip আপলোড করুন।
+ZIP-টি cPanel-এর Home Directory-তে খুলুন। public_html-এর ভেতরে এই ZIP আপলোড বা Extract করবেন না।
+বর্তমান সাইটের অর্ডার, অ্যাডমিন পাসওয়ার্ড, ব্যক্তিগত কী, আপলোড করা ছবি ও লোকাল ডেটাবেস এই ZIP-এ নেই।
+
+কেনার আগে
+──────────
+Hostarise-support.txt ফাইলটি সাপোর্টকে পাঠিয়ে নিশ্চিত হয়ে নিন। বিশেষ করে PDO SQLite, SQLite 3.35+, Argon2id এবং public_html-এর বাইরের mahera ফোল্ডারে PHP-র প্রবেশাধিকার দরকার।
+একটি দোকানের জন্য আমার প্রাথমিক পছন্দ Shared Prime। অফার শেষ হওয়ার পর রিনিউ খরচ জেনে নিন। প্ল্যানের নাম দিয়ে প্রয়োজনীয় PHP সুবিধা নিশ্চিত করা যায় না।
+
+১। সঠিক ফোল্ডার যাচাই করুন
+────────────────────────
+cPanel → Domains-এ মূল ডোমেইনের Document Root দেখুন। এই ZIP মূল ডোমেইনের Home/public_html ধরে তৈরি।
+অন্য ডোমেইনের সঙ্গে public_html শেয়ার করলে অথবা রুট অন্য কোথাও হলে সরাসরি Extract করবেন না। হোস্টকে সঠিক পথে বসাতে বলুন।
+File Manager → Settings → Show Hidden Files (dotfiles) → Save চাপুন। Home-এ public_html ফোল্ডার দেখা যাবে।
+Home-এর আসল নাম /home/USER অথবা /home2/USER হতে পারে। USER আপনার cPanel ইউজারনেম।
+
+নতুন অ্যাকাউন্টেও public_html-এ index.php, index.html, .htaccess বা কোনো ডিফল্ট পেজ আছে কি না দেখুন।
+আগে থেকেই Home/mahera, কোনো চালু সাইট বা নিজস্ব .htaccess থাকলে সরাসরি ওভাররাইট করবেন না।
+আগে ফাইল ও ডেটাবেসের সম্পূর্ণ ব্যাকআপ নিন। Home-এ আলাদা ব্যক্তিগত অস্থায়ী ফোল্ডার বানিয়ে ওই এক ZIP-ই সেখানে খুলুন।
+তারপর হোস্টের সহায়তায় নতুন ফাইলগুলো সঠিক গন্তব্যে বসান। cPanel-এর আগের PHP handler, HTTPS ও AutoSSL নিয়ম রেখে নতুন rewrite নিয়ম মিলিয়ে নিন। একই দোকানের আগের storage ও public/uploads অক্ষত রাখুন।
+মুছে ফেলা, পুরোনো সাইট বদলানো বা DNS পরিবর্তনের আগে আলাদা কপিতে পরীক্ষা করুন।
+
+২। নতুন খালি হোস্টিংয়ে একবার আপলোড
+────────────────────────────────
+১) cPanel → File Manager → Home-এ যান। public_html-এর এক ধাপ উপরে থাকুন।
+২) Upload → Select File → Mahera-cPanel-458c7c5.zip বেছে নিন। আপলোড ১০০% হলে ফিরে আসুন।
+৩) ZIP সিলেক্ট করে Extract চাপুন। গন্তব্য হিসেবে একই Home Directory রাখুন। নতুন করে mahera বা public_html ফোল্ডার সিলেক্ট করবেন না।
+৪) Reload চাপুন। নিচের বিন্যাস মিলিয়ে নিন। বাড়তি কোনো Mahera-cPanel-458c7c5 ফোল্ডার থাকার কথা নেই।
+
+Home/
+  mahera/
+    app/                  PHP কোড ও প্রাথমিক ক্যাটালগ
+    public/               সাইটের ছবি, CSS, JS ও অ্যাডমিন
+      uploads/            আপলোড করা পণ্যের ছবি
+    storage/              ডেটাবেস, সেশন, কী ও ব্যক্তিগত ব্যাকআপ
+    tools/                হোস্টিং পরীক্ষা ও ঐচ্ছিক Ads সিঙ্ক
+    .env.example          শুধু রেফারেন্স
+    START-HERE-BN.txt     এই নির্দেশিকা
+    Hostarise-support.txt হোস্টকে পাঠানোর প্রশ্ন
+    LICENSE
+  public_html/
+    .htaccess             রাউটিং
+    index.php             মূল অ্যাপে যাওয়ার প্রবেশ ফাইল
+
+৫) শুধু এই দুই ফাইল public_html-এ থাকা স্বাভাবিক। public_html/index.php পাশের mahera/public/index.php চালায়।
+৬) storage এবং public/uploads খালি ফোল্ডার। এক্সট্র্যাক্ট করার পর না থাকলে উপরের সঠিক পথে তৈরি করুন।
+PHP যেন ফোল্ডার দুটিতে লিখতে পারে। হোস্টে PHP নিজের অ্যাকাউন্টে চললে ব্যক্তিগত ফোল্ডার 0700 রাখা যায়। কাজ না করলে মালিকানা ও open_basedir হোস্টকে দিয়ে ঠিক করান। 777 দেবেন না।
+৭) Extract ঠিক হলে সার্ভার থেকে আপলোড করা ZIP সরিয়ে ফেলুন। নিজের কম্পিউটারের কপি রেখে দিন।
+
+৩। PHP ও ডেটাবেস
+─────────────────
+cPanel → MultiPHP Manager বা Select PHP Version থেকে এই ডোমেইনে PHP 8.3 বেছে Apply করুন। এই সংস্করণেই লোকাল পরীক্ষা হয়েছে।
+PDO ও pdo_sqlite, SQLite 3.35 বা নতুন, mbstring, fileinfo, session, filter, JSON এবং Argon2id লাগবে। কুরিয়ার, Telegram, Facebook ও পুশের জন্য cURL, curl_multi এবং OpenSSL দরকার।
+প্রস্তাবিত PHP সেটিংস
+  file_uploads = On
+  upload_max_filesize = 8M
+  post_max_size = 12M
+  display_errors = Off
+  log_errors = On
+অ্যাপ একটি ছবির জন্য সর্বোচ্চ ৫ MiB নেয়। PHP-র এই সীমা cPanel File Manager-এ ZIP আপলোডের সীমা থেকে আলাদা।
+
+Terminal থাকলে Home থেকে ঐচ্ছিক পরীক্ষা
+  php mahera/tools/check-hosting.php
+
+PHP CLI কমান্ড আলাদা হলে হোস্টের দেওয়া সঠিক কমান্ড নিন। FAIL দেখলে প্রথমে সেটি ঠিক করান। WARN দেখলে সংশ্লিষ্ট সুবিধা মিলিয়ে নিন। এই টেস্ট কোনো আসল ডেটাবেস খোলে না। ওয়েবের PHP, SSL, রাউটিং ও বাইরের সংযোগ আলাদাভাবে পরীক্ষা করুন।
+
+.env ফাইলে কিছু লেখা লাগবে কি
+───────────────────────────
+না। এই সংস্করণ সরাসরি .env ফাইল পড়ে না। .env.example শুধু রেফারেন্স। নাম বদলানোর বা এডিট করার দরকার নেই।
+DB_HOST, DB_DATABASE, DB_USERNAME, DB_PASSWORD, APP_KEY, APP_URL বা BOT_TOKEN বসাবেন না।
+প্রথমবার PHP সাইট খোলার সময় mahera/storage/mahera.sqlite নিজে তৈরি হবে। MySQL, phpMyAdmin, SQL ইমপোর্ট, Composer, Node.js, start.cmd বা আলাদা অ্যাপ সার্ভার লাগবে না।
+শুধু ফোল্ডারের পথ বদলালে হোস্টকে PHP server environment-এ নিচের ঐচ্ছিক মান দুটি সঠিক absolute path দিয়ে সেট করতে বলুন। স্বাভাবিক ইনস্টলে দুটোই ফাঁকা বা অনির্ধারিত রাখুন।
+  MAHERA_STORAGE      /home/USER/mahera/storage
+  MAHERA_UPLOADS      /home/USER/mahera/public/uploads
+একই পথ PHP CLI ও cron-এও লাগবে। পথ ভুল হলে আলাদা খালি দোকান খুলে যেতে পারে।
+
+৪। আগের দোকানের ডেটা রাখতে চাইলে
+─────────────────────────────
+শুধু নতুন দোকান হলে এই ধাপ বাদ দিন। আগের দোকান সরাতে হলে নতুন সাইট প্রথমবার খোলার আগেই এটি করুন।
+পুরোনো সার্ভারে লেখা ও নির্ধারিত কাজ থামিয়ে একই সময়ের যাচাই করা ব্যক্তিগত ব্যাকআপ নিন। চালু SQLite থেকে শুধু একটি ফাইল কপি করবেন না।
+  D:\mahera\storage থেকে আগের mahera.sqlite, সংশ্লিষ্ট SQLite ফাইল ও ব্যবহৃত ব্যক্তিগত কী → Home/mahera/storage/
+  D:\mahera\public\uploads-এর ছবিগুলো → Home/mahera/public/uploads/
+কাস্টম পথ ব্যবহার করলে আসল ডেটা সেখান থেকে নিন। আগের সেশন, setup-key.txt, প্রাইভেট লগ বা অস্থায়ী ফাইল স্থানান্তর করবেন না।
+পুরোনো ডেটা নিলে পণ্য, ছবি, অর্ডার সংখ্যা ও হিসাব মিলিয়ে নিন। আগের অ্যাকাউন্টের জায়গায় নতুন সেটআপ চাইলে থামুন এবং ডেটার পথ পরীক্ষা করুন।
+
+৫। ডোমেইন ও SSL
+─────────────────
+হোস্টের প্রিভিউ বা আলাদা পরীক্ষার ডোমেইনে আগে পরীক্ষা করুন। আগের DNS রেকর্ড ও সাইট অক্ষত রেখে পরিবর্তনের সময় ঠিক করুন।
+maherabd.com এখনো Cloudflare Pages-এ থাকলে শুধু cPanel-এ ZIP দেওয়ায় লাইভ সাইট বদলাবে না। হোস্টিং কাজ করছে নিশ্চিত হয়ে আগের Pages সংযোগ ও একই নামের রেকর্ড মিলিয়ে নিন।
+হোস্টের নির্দেশ অনুযায়ী A রেকর্ডে @ → নতুন হোস্টিং IPv4 ও CNAME-এ www → maherabd.com দিন। পুরোনো AAAA ভুল সার্ভারে যাচ্ছে কি না দেখুন। ইমেইলের MX, SPF, DKIM বা অন্য সেবার রেকর্ড বদলাবেন না।
+cPanel → SSL/TLS Status থেকে বৈধ SSL নিশ্চিত করুন। তারপর Domains → Force HTTPS Redirect চালু করুন। Cloudflare proxy ব্যবহার করলে বৈধ origin certificate দিয়ে Full (strict) দিন।
+LiteSpeed বা Cloudflare-এ /admin, /api/ এবং চেকআউটে পেজ ক্যাশ বন্ধ রাখুন। HTTPS-এ কোনো সতর্কতা থাকলে লগইন করবেন না।
+
+৬। একমাত্র অ্যাডমিন তৈরি
+───────────────────────
+১) HTTPS ঠিক হলে https://maherabd.com/admin খুলুন।
+২) File Manager-এ Home/mahera/storage খুলে Refresh দিন। একবার ব্যবহারযোগ্য setup-key.txt ফাইলটি View করুন।
+৩) ওই কোড নিজের সেটআপ ফর্মে দিন। ইউজারনেম ও ১০ থেকে ১২৮ অক্ষরের শক্তিশালী পাসওয়ার্ড দিন। ইমেইল দিয়ে লগইন করতে চাইলে ইমেইলও যুক্ত করুন। পাসওয়ার্ড দুবার লিখুন।
+৪) সেটআপ সফল হলে কোডের ফাইল মুছে যাবে। পরবর্তী লগইনে ইউজারনেম অথবা সংরক্ষিত ইমেইলের সঙ্গে পাসওয়ার্ড লাগবে। Forgot Password নেই। পাসওয়ার্ড ম্যানেজারে সংরক্ষণ করুন।
+৫) সাইট ও ব্র্যান্ড → ডোমেইন ঘরে maherabd.com লিখুন। https:// বা শেষে / দেবেন না। নমুনা পণ্য, স্টক, ফোন, WhatsApp, মূল্য, ডেলিভারি চার্জ ও অর্ডার ফর্ম মিলিয়ে নিন।
+
+৭। অতিরিক্ত সেবা
+────────────────
+সব সেটিংস HTTPS অ্যাডমিন প্যানেলে দিন। কোনো টোকেন, গোপন কী বা সেটআপ কোড public_html, চ্যাট বা GitHub-এ রাখবেন না।
+• নোটিফিকেশন → পুশ নোটিফিকেশন থেকে প্রতিটি ডিভাইসে অনুমতি দিন। প্রথমবার পুশ সেটআপ করুন দেখালে আগে চাপুন। iPhone-এ হোম স্ক্রিনে যোগ করে সেই আইকন দিয়ে খুলুন।
+• নোটিফিকেশন → টেলিগ্রাম বট থেকে টোকেন দিন। নিজের বটে /start পাঠিয়ে নিজের চ্যাটে আসা ৬ সংখ্যার কোড দিয়ে সংযোগ যাচাই করুন। টেস্ট বার্তা দেখে নিশ্চিত হন।
+• Steadfast ও ফ্রড চেকের আলাদা সেটিংস খুলে প্রয়োজনীয় অনুমোদন দিন। Webhook লাগলে Authorization হেডার PHP-তে পৌঁছাতে হবে।
+• Facebook Ads, Pixel ও Conversions API ড্যাশবোর্ড থেকে সংযুক্ত করুন। Meta অ্যাপে Redirect URI মূল HTTPS ডোমেইনের সঙ্গে মিলিয়ে নিন।
+• নতুন ইনস্টলে এসব সেবার সংযোগ নিজে থেকে তৈরি হয় না। স্বয়ংক্রিয় Web Push ও Telegram-এর জন্য আলাদা cron লাগে না।
+
+৮। ঐচ্ছিক Cron Jobs
+─────────────────
+ড্যাশবোর্ড বন্ধ থাকলেও দৈনিক ব্যাকআপ ও Ads সিঙ্ক চাইলে সংশ্লিষ্ট সেটিংস আগে চালু করুন। cPanel → Cron Jobs-এ নিচের সময়গুলো আলাদাভাবে সেট করুন। Command ঘরে শুধু কমান্ড দিন।
+হোস্টের দেওয়া PHP 8.3 CLI-এর পূর্ণ পথ দিয়ে /PATH/TO/php বদলান। /home/USER-এর জায়গায় আসল Home path দিন। সার্ভারের সময় ও কাজের ন্যূনতম বিরতি জেনে নিন।
+  দৈনিক একবার       /PATH/TO/php /home/USER/mahera/app/backups.php --daily
+  প্রতি ৫ মিনিটে        /PATH/TO/php /home/USER/mahera/tools/sync-ads.php
+Ads সিঙ্ক লাগলে চালাবেন। আলাদা অফসাইট ব্যাকআপে ডেটাবেসের সঙ্গে ব্যক্তিগত কী ও ছবি রাখুন।
+
+৯। প্রকাশের আগে পরীক্ষা
+──────────────────────
+• /, একটি পণ্যের পেজ, /admin, /order/track, /sitemap.xml ও /robots.txt দেখুন। টেস্ট কপিতে নমুনা অর্ডার দিয়ে তালিকা, লগইন ও ট্র্যাকিং মিলিয়ে নিন। সক্রিয় কুরিয়ার, Pixel বা বটে টেস্ট ডেটা পাঠাবেন না।
+• 404 হলে .htaccess দেখা যাচ্ছে কি না ও rewrite সমর্থন আছে কি না দেখুন। 500 হলে cPanel → Metrics → Errors দেখুন। open_basedir, PHP সংস্করণ, পেরেন্ট ফোল্ডারের অনুমতি এবং Options/RewriteRule সমর্থন হোস্টকে যাচাই করতে বলুন।
+• could not find driver দেখালে pdo_sqlite, unable to open database file দেখালে storage-এর অনুমতি, আর setup key না এলে /admin খুলে ফাইল ম্যানেজার Refresh করে দেখুন। ডেটাবেস মুছে সমাধান করার চেষ্টা করবেন না।
+• আগের সাইটে ফেরার আগে নতুন লেখা থামিয়ে নতুন অর্ডারগুলোও নিরাপদে রাখুন। প্রয়োজন হলে আগের DNS, ফাইল ও সম্পূর্ণ ব্যাকআপ ফিরিয়ে দিন। পরে আসা অর্ডার না মিলিয়ে পুরোনো ডেটা ওভাররাইট করবেন না।
+
+বিস্তারিত বাংলা গাইড ও অফিসিয়াল সহায়তা
+https://github.com/rayhanbiswasbd/Mahera/blob/458c7c5190f63c3913d6d8efb008f5b0e901c043/README.md
+https://docs.cpanel.net/cpanel/files/file-manager/
+https://docs.cpanel.net/cpanel/domains/domains/manage-the-domain/
+https://docs.cpanel.net/cpanel/software/multiphp-manager-for-cpanel/
+https://docs.cpanel.net/cpanel/advanced/cron-jobs/
+https://developers.cloudflare.com/pages/configuration/custom-domains/
+https://developers.cloudflare.com/ssl/origin-configuration/ssl-modes/full-strict/
+https://hostarise.cloud/shared-hosting.html

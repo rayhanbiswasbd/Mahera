@@ -12,7 +12,7 @@ A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-
 
 **PHP 8.3+** · **SQLite** · **HTML, CSS ও JavaScript** · **একজন অ্যাডমিন** · **মোবাইলে ইনস্টলযোগ্য অ্যাডমিন প্যানেল**
 
-[চালু করুন](#start) · [ক্রেতার গাইড](#shop) · [অ্যাডমিনের সব পেজ](#menu) · [অর্ডার সামলান](#orders) · [GitHub-এ তুলুন](#github)
+[লোকাল সেটআপ](#start) · [cPanel-এ ইনস্টল করুন](#cpanel) · [ক্রেতার গাইড](#shop) · [অ্যাডমিনের সব পেজ](#menu) · [অর্ডার সামলান](#orders) · [GitHub-এ তুলুন](#github)
 
 ![Mahera দোকানের হোমপেজ, কালেকশন ও অর্ডার করার বোতাম](docs/screenshots/store.png)
 
@@ -20,6 +20,7 @@ A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-
 
 | আপনার কাজ | গাইড |
 | --- | --- |
+| cPanel হোস্টিং | [একটি ZIP দিয়ে ইনস্টল](#cpanel) · [বাংলা গাইড](docs/cpanel/START-HERE-BN.txt) · [হোস্টকে কী জিজ্ঞেস করবেন](docs/cpanel/Hostarise-support.txt) |
 | প্রথমবার দোকান চালানো | [সেটআপ ও লগইন](#start) · [পণ্য প্রকাশ](#products) · [দোকান সাজানো](#settings) |
 | পণ্য কেনা | [পণ্য ও চেকআউট](#shop) · [অর্ডার ট্র্যাকিং](#tracking) |
 | দিনের কাজ | [ড্যাশবোর্ড ও ফলোআপ](#daily) · [নোটিফিকেশন](#alerts) · [ওয়েব পুশ](#web-push) · [Telegram বট](#telegram) · [মোবাইল অ্যাপ](#install) |
@@ -37,6 +38,8 @@ A Bengali e-commerce storefront and admin dashboard for Bangladesh. Manage cash-
 <a name="start"></a>
 
 ## প্রথমবার চালু করা ও লগইন
+
+নিচের ধাপগুলো কম্পিউটারে সোর্স কোড চালানোর জন্য। হোস্টিংয়ের জন্য [cPanel প্যাকেজ ও নির্দেশিকা](#cpanel) দেখুন।
 
 কম্পিউটারে PHP 8.3 বা পরবর্তী সংস্করণ, PDO SQLite, SQLite 3.35+, mbstring, fileinfo, session ও Argon2id লাগবে। PHP চালু আছে কি না দেখতে টার্মিনালে `php -v` ও `php -m` চালান। দোকান চালাতে Node.js বা আলাদা ডেটাবেস সার্ভার লাগে না।
 
@@ -1371,7 +1374,7 @@ git ls-files -- storage public/uploads .env
 ### কী যাবে দেখে কমিট করুন
 
 ```sh
-git add -- .gitignore README.md docs/screenshots app public tests start.cmd share.cmd share.ps1
+git add -- .gitignore README.md docs/screenshots docs/cpanel app public tests tools/check-hosting.php tools/sync-ads.php start.cmd share.cmd share.ps1
 git diff --cached --stat
 git diff --cached --check
 git diff --cached --name-only
@@ -1418,13 +1421,93 @@ php tools/static-seo.php SOURCE NEW_OUTPUT
 3. প্রিভিউ ঠিক থাকলে একই আউটপুট প্রোডাকশনে প্রকাশ করুন। লাইভ সাইটে সাইটম্যাপের সব লিংক সরাসরি ২০০ দেয় কি না এবং প্রতিটি পণ্যে canonical ও JSON-LD মেলে কি না দেখুন। সমস্যা হলে আগের সফল প্রোডাকশন ডিপ্লয়মেন্ট ফিরিয়ে আনুন।
 4. স্ট্যাটিক কপিতে পণ্য বা দাম পাল্টালে নতুন এক্সপোর্ট থেকে প্যাকেজ আবার বানিয়ে প্রকাশ করুন। লাইভ ছবি ও কাস্টমার রিভিউ পাবলিক Git রিপোজিটরিতে রাখবেন না।
 
+<a name="cpanel"></a>
+
+## একটি ZIP দিয়ে cPanel-এ Mahera চালু করুন
+
+**[cPanel ZIP ডাউনলোড করুন](https://raw.githubusercontent.com/rayhanbiswasbd/Mahera/main/docs/cpanel/Mahera-cPanel-458c7c5.zip)** · [সম্পূর্ণ বাংলা গাইড](docs/cpanel/START-HERE-BN.txt) · [হোস্টিং কেনার আগে প্রশ্ন](docs/cpanel/Hostarise-support.txt) · [পরিবেশের নমুনা](docs/cpanel/.env.example)
+
+এই [ইনস্টলেশন প্যাকেজটি](docs/cpanel/Mahera-cPanel-458c7c5.zip) [`458c7c5` সংস্করণের](https://github.com/rayhanbiswasbd/Mahera/tree/458c7c5190f63c3913d6d8efb008f5b0e901c043) নতুন দোকানের জন্য। GitHub-এর **Code → Download ZIP** পুরো সোর্স কোড দেয়। cPanel-এ আপলোডের জন্য উপরের **Mahera-cPanel-458c7c5.zip** ফাইলটিই নিন। এতে বাংলা গাইডসহ সব প্রয়োজনীয় ফাইল আছে। পরে সোর্স কোড বদলালে এই ZIP নিজে থেকে আপডেট হবে না।
+
+> **চালু দোকান সরাচ্ছেন?** প্যাকেজে আগের অর্ডার, ড্যাশবোর্ডে করা পরিবর্তন, আপলোড করা ছবি, পাসওয়ার্ড বা গোপন কী নেই। প্রথমবার সাইট খোলার আগেই [পুরোনো দোকানের ব্যাকআপ](#data) ও বাংলা গাইডের ৪ নম্বর ধাপ অনুসরণ করুন। আগে থেকে ফাইল বা `.htaccess` থাকলে সরাসরি ওভাররাইট করবেন না।
+
+### ১। হোস্টিং ও ডোমেইন পরীক্ষা
+
+- **cPanel → Domains** থেকে মূল ডোমেইনের **Document Root** দেখুন। এই ZIP ধরে নিচ্ছে রুটটি `Home/public_html`। অন্য রুট বা একাধিক সাইটের একই রুট হলে আগে হোস্টের সঙ্গে ফোল্ডারের পথ মিলিয়ে নিন।
+- হোস্টে PHP 8.3 আছে কি না দেখুন। PDO SQLite (`pdo_sqlite`, SQLite 3.35+), Argon2id, mbstring, fileinfo, session, JSON ও filter দরকার। হোস্টকে SQLite ফাইল লক, `.htaccess` rewrite এবং `public_html`-এর পাশের `mahera` ফোল্ডারে PHP-র প্রবেশাধিকার নিশ্চিত করতে বলুন।
+- কুরিয়ার, Telegram, Facebook ও Web Push-এর জন্য cURL, curl_multi, OpenSSL ও বাইরের HTTPS সংযোগ যাচাই করুন। ছবি আপলোডের জন্য প্রস্তাবিত মান `file_uploads=On`, `upload_max_filesize=8M` ও `post_max_size=12M`। লাইভ সাইটে `display_errors=Off` রাখুন।
+
+### ২। নতুন খালি হোস্টিংয়ে আপলোড ও Extract
+
+1. **File Manager → Settings → Show Hidden Files (dotfiles)** চালু করুন। **Home** খুলুন। এখানে `public_html` ফোল্ডারটি দেখা যাবে।
+2. **Home-এই ZIP আপলোড করুন।** `public_html`-এর ভেতরে ঢুকবেন না। আপলোড শেষ হলে ZIP বেছে **Extract** চাপুন। গন্তব্যও একই Home Directory রাখুন।
+3. **Reload** করে নিচের বিন্যাস মিলিয়ে নিন। `public_html`-এ মাত্র দুটি ফাইল থাকা স্বাভাবিক। `index.php` পাশের ব্যক্তিগত ফোল্ডার থেকে অ্যাপ চালায়।
+
+```text
+Home/
+├── mahera/
+│   ├── app/
+│   ├── public/uploads/
+│   ├── storage/
+│   ├── tools/
+│   └── START-HERE-BN.txt
+└── public_html/
+    ├── .htaccess
+    └── index.php
+```
+
+4. Extract শেষ হলে **MultiPHP Manager** বা **Select PHP Version** থেকে ডোমেইনে PHP 8.3 বেছে নিন। cPanel `.htaccess`-এ PHP চালানোর নিয়ম যোগ করলে সেটি অক্ষত রাখুন।
+5. `mahera/storage/` ও `mahera/public/uploads/` ফোল্ডার না থাকলে তৈরি করুন। PHP যেন দুটিতে লিখতে পারে। অনুমতির সমস্যা হলে হোস্টকে মালিকানা ও `open_basedir` পরীক্ষা করতে বলুন। `777` দেবেন না। সব ফাইল ঠিক থাকলে সার্ভার থেকে আপলোড করা ZIP সরিয়ে রাখুন।
+6. Terminal থাকলে Home থেকে `php mahera/tools/check-hosting.php` চালান। এই [ঐচ্ছিক পরীক্ষা](tools/check-hosting.php) দোকানের ডেটাবেস খোলে না। `FAIL` হলে প্রয়োজনীয় সুবিধাটি চালু করান। `WARN` হলে সংশ্লিষ্ট সেবাটি যাচাই করুন। ওয়েবের PHP আর টার্মিনালের PHP আলাদা হতে পারে।
+
+**.env বা MySQL সেটআপ লাগবে কি?** এই সংস্করণে লাগবে না। প্রথমবার অ্যাপ চললে `mahera/storage/mahera.sqlite` তৈরি হয়। SQL ইমপোর্ট, Composer বা Node.js চালাতে হবে না। `.env.example` শুধু পড়ার জন্য। অ্যাপ সরাসরি `.env` পড়ে না। ফোল্ডারের পথ বদলালে শুধু তখনই হোস্টের মাধ্যমে ওয়েব ও cron-এর PHP পরিবেশে `MAHERA_STORAGE` এবং `MAHERA_UPLOADS`-এর পূর্ণ পথ নির্ধারণ করুন।
+
+### ৩। HTTPS চালু ও প্রথম অ্যাডমিন তৈরি
+
+1. হোস্টের প্রিভিউতে সাইট পরীক্ষা করে ডোমেইনের DNS হোস্টের নির্দেশ অনুযায়ী যুক্ত করুন। Cloudflare Pages-এ আগের সাইট থাকলে শুধু ZIP আপলোডে ডোমেইন বদলাবে না। মেইলের DNS রেকর্ড অক্ষত রাখুন।
+2. **SSL/TLS Status** থেকে বৈধ সার্টিফিকেট নিশ্চিত করে **Domains → Force HTTPS Redirect** চালু করুন। Cloudflare proxy থাকলে বৈধ origin certificate দিয়ে **Full (strict)** দিন। `/admin`, `/api/` ও চেকআউটে পেজ ক্যাশ বন্ধ রাখুন।
+3. নতুন দোকানের জন্য নিজের HTTPS ডোমেইনে `/admin` খুলুন। File Manager-এ `Home/mahera/storage/setup-key.txt` খুলে একবার ব্যবহারযোগ্য কোডটি সেটআপ ফর্মে দিন। ইউজারনেম, ঐচ্ছিক ইমেইল ও ১০–১২৮ অক্ষরের শক্তিশালী পাসওয়ার্ড দিয়ে একমাত্র অ্যাডমিন তৈরি করুন। সফল হলে কোডের ফাইল মুছে যায়।
+4. **সাইট ও ব্র্যান্ড** থেকে নিজের ডোমেইন, ফোন, পণ্য, স্টক ও ডেলিভারি চার্জ যাচাই করুন। প্রয়োজন অনুযায়ী [Web Push](#web-push), [Telegram](#telegram), [Steadfast](#courier), [Facebook Ads](#facebook-ads) ও [Pixel](#meta-pixel) ড্যাশবোর্ড থেকে যুক্ত করুন। কোনো টোকেন GitHub বা `public_html`-এ রাখবেন না।
+
+### ৪। ঐচ্ছিক Cron Jobs ও শেষ পরীক্ষা
+
+ড্যাশবোর্ডে সংশ্লিষ্ট সুবিধা চালু করে **cPanel → Cron Jobs**-এ সময় ও কমান্ড আলাদাভাবে দিন। `/PATH/TO/php` ও `/home/USER` হোস্টের দেওয়া PHP CLI ও নিজের Home Directory-র আসল পথ দিয়ে বদলান।
+
+| কাজ | সময় | Command |
+| --- | --- | --- |
+| [দৈনিক ব্যাকআপ](#backups) | দিনে একবার | `/PATH/TO/php /home/USER/mahera/app/backups.php --daily` |
+| [Facebook Ads সিঙ্ক](#facebook-sync) | প্রতি ৫ মিনিটে, হোস্ট অনুমতি দিলে | `/PATH/TO/php /home/USER/mahera/tools/sync-ads.php` |
+
+নতুন অর্ডারের Web Push ও Telegram বার্তার জন্য আলাদা cron লাগে না। প্রকাশের আগে পরীক্ষার কপিতে পণ্য, ছবি, অ্যাডমিন লগইন, নমুনা অর্ডার ও `/order/track` মিলিয়ে নিন। আসল কুরিয়ার বা বিজ্ঞাপন সেবায় পরীক্ষার তথ্য পাঠাবেন না।
+
+| সমস্যা | প্রথমে যা দেখবেন |
+| --- | --- |
+| হোমপেজ চলে, অন্য পেজে 404 | `public_html/.htaccess`, rewrite এবং Document Root |
+| 500 বা ডেটাবেস খুলছে না | **Metrics → Errors**, PHP সংস্করণ, `pdo_sqlite`, `open_basedir` ও ফোল্ডারের অনুমতি |
+| আগের দোকান নতুন সেটআপ চাইছে | সেটআপ বন্ধ রেখে আগের ডেটাবেস, কী ও স্টোরেজের পথ মিলিয়ে নিন |
+
+<details>
+<summary>ডাউনলোড করা ZIP যাচাই করুন</summary>
+
+Windows PowerShell-এ ডাউনলোড ফোল্ডার থেকে `Get-FileHash .\Mahera-cPanel-458c7c5.zip -Algorithm SHA256` চালিয়ে নিচের মান মিলিয়ে নিন।
+
+```text
+1baf3402aa79704c0db433074b948ef13427ae14198c5130395aa698fb0600ba
+```
+
+</details>
+
+[ফাইল ম্যানেজার](https://docs.cpanel.net/cpanel/files/file-manager/) · [ডোমেইন ও HTTPS](https://docs.cpanel.net/cpanel/domains/domains/manage-the-domain/) · [PHP সংস্করণ](https://docs.cpanel.net/cpanel/software/multiphp-manager-for-cpanel/) · [Cron Jobs](https://docs.cpanel.net/cpanel/advanced/cron-jobs/)
+
 <a name="hosting"></a>
 
-## হোস্টিং ও প্রকাশের প্রস্তুতি
+## সোর্স কোড থেকে হোস্টিং ও প্রকাশের প্রস্তুতি
+
+সরাসরি সোর্স কোড দিয়ে সার্ভার কনফিগার করলে এই ধাপগুলো অনুসরণ করুন। [cPanel ZIP](#cpanel) ব্যবহার করলে Document Root আগের মতোই `public_html` রাখুন।
 
 ডোমেইনটি canonical ও শেয়ার লিংকে ব্যবহৃত হয়েছে। ডোমেইন নিবন্ধন, DNS, TLS ও ডেপ্লয়মেন্ট আলাদা কাজ। এই বিল্ডে সেগুলো পরিবর্তন করা হয়নি। স্থানীয় PHP সার্ভার শুধু প্রিভিউর জন্য।
 
-হোস্টিংয়ে PHP 8.3+, PDO SQLite (SQLite 3.35+), mbstring, fileinfo, Argon2id ও session প্রয়োজন। ওয়েব রুট শুধু `public` রাখুন। Apache 2.4-এর জন্য `public/.htaccess` দেওয়া আছে। mod_rewrite, Options ও প্রয়োজনীয় override অনুমতি এবং PHP চালু থাকতে হবে। সার্ভারকে `storage` ও `public/uploads`-এ লেখার অনুমতি দিন। মূল ফোল্ডার, ব্যাকআপ বা SQLite ফাইল প্রকাশ করবেন না। হোস্টিংয়ে HTTPS ও PHP আপলোড সীমা কনফিগার করে আলাদা পরিবেশে সাইট ও পুনরুদ্ধার পরীক্ষা করুন।
+হোস্টিংয়ে PHP 8.3+, PDO SQLite (SQLite 3.35+), mbstring, fileinfo, Argon2id ও session প্রয়োজন। সোর্স কোড থেকে ইনস্টলের ক্ষেত্রে ওয়েব রুট শুধু `public` রাখুন। Apache 2.4-এর জন্য `public/.htaccess` দেওয়া আছে। mod_rewrite, Options ও প্রয়োজনীয় override অনুমতি এবং PHP চালু থাকতে হবে। সার্ভারকে `storage` ও `public/uploads`-এ লেখার অনুমতি দিন। মূল ফোল্ডার, ব্যাকআপ বা SQLite ফাইল প্রকাশ করবেন না। হোস্টিংয়ে HTTPS ও PHP আপলোড সীমা কনফিগার করে আলাদা পরিবেশে সাইট ও পুনরুদ্ধার পরীক্ষা করুন।
 
 1. পরীক্ষার পরিবেশে প্রথম সেটআপ শেষ করে **সাইট ও ব্র্যান্ড** থেকে সঠিক ডোমেইন দিন। Apache ছাড়া অন্য সার্ভারে স্থির ফাইল ও বাকি অনুরোধ `public/index.php` দিয়ে পরিবেশনের নিয়ম মিলিয়ে নিন।
 2. লাইভ কুরিয়ার বা ফ্রড সেবা লাগলে হোস্টে cURL, OpenSSL ও HTTPS সংযোগ যাচাই করুন। পরীক্ষার ডেটা দিয়ে আসল বুকিং পাঠাবেন না।

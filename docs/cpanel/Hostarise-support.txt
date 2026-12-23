@@ -1,0 +1,15 @@
+Subject — Pre-sales check for Mahera PHP + SQLite on Hostarise Shared Prime
+
+Hello Hostarise,
+I am considering the Shared Prime plan for one Bangladeshi shop, maherabd.com.
+Before payment, please confirm these items on the actual shared server.
+
+1. Can I run PHP 8.3 with PDO SQLite (pdo_sqlite backed by SQLite 3.35 or newer, including RETURNING), Argon2id password hashing, mbstring, fileinfo, filter, JSON, sessions, cURL / curl_multi, OpenSSL with AES-256-GCM and P-256? Is local storage with reliable SQLite file locking available?
+2. Is the primary domain document root ~/public_html? Can its PHP handler read sibling ~/mahera/app and ~/mahera/public, and read/write ~/mahera/storage and ~/mahera/public/uploads as the account owner? Will open_basedir or CloudLinux block this?
+3. Does LiteSpeed allow .htaccess with DirectoryIndex, Options -Indexes -MultiViews and RewriteRule [END]? Can AutoSSL run without losing existing cPanel PHP handlers? Will HTTPS be reported to PHP and will Authorization headers reach PHP for courier webhooks? Please do not cache /admin, /api/* or checkout responses.
+4. Can I set upload_max_filesize to 8M and post_max_size to 12M? Can I run PHP CLI via cPanel cron once daily and every 5 minutes? Please provide the correct binary path for the same PHP version and extensions as my website and confirm your minimum cron interval.
+5. Are outbound HTTPS requests to api.telegram.org, graph.facebook.com, portal.packzy.com, api.bdcourier.com, fcm.googleapis.com, web.push.apple.com, updates.push.services.mozilla.com and browser push endpoints allowed? Can PHP finish background work after the HTTP response?
+6. Do daily backups cover ~/mahera, SQLite, private key files and uploaded images outside public_html? How many days are retained? What are your inode, PHP worker and resource limits?
+7. Please quote the final first-year price, renewal price including VAT/fees, and upgrade cost to Infinity. Can I test the site and enable SSL before moving DNS from Cloudflare Pages?
+
+If this plan lacks any of these features, please identify which plan supports them. Thanks.

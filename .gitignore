@@ -3,6 +3,7 @@
 *.log
 .env
 .env.*
+!/docs/cpanel/.env.example
 /TODO.md
 /public/assets/review-[1-7].jpg
 *.sqlite
