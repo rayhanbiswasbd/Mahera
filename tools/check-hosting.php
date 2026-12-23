@@ -15,11 +15,18 @@ function result($name, $ok, $required = true) {
     }
     echo ($ok ? 'OK   ' : ($required ? 'FAIL ' : 'WARN ')), $name, PHP_EOL;
 }
-echo "Mahera 458c7c5 - PHP CLI only. Check the website PHP version separately.", PHP_EOL;
+echo "Mahera - PHP CLI only. Check the website PHP version separately.", PHP_EOL;
 result('PHP 8.3+ ('.PHP_VERSION.')', PHP_VERSION_ID >= 80300);
 foreach (['PDO','pdo_sqlite','mbstring','fileinfo','session','json','filter'] as $ext) {
     result($ext, extension_loaded($ext));
 }
+foreach (['ini_set', 'umask', 'session_save_path', 'session_start', 'session_write_close'] as $function) {
+    result('Required PHP function '.$function, function_exists($function));
+}
+result('Private sessions - files handler', ini_get('session.save_handler') === 'files', false);
+result('Order notifications after a client disconnect - ignore_user_abort', function_exists('ignore_user_abort'), false);
+result('Backup file sync - fsync', function_exists('fsync'), false);
+result('Courier history - ctype_digit', function_exists('ctype_digit'), false);
 result('Argon2id', defined('PASSWORD_ARGON2ID') && function_exists('password_algos') && in_array('argon2id', password_algos(), true));
 try {
     $db = new PDO('sqlite::memory:');

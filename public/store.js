@@ -835,7 +835,7 @@ function keepChatClear(link) {
       }
       link.classList.toggle('obscured', overlapping.size > 0);
     }, {rootMargin: `-${Math.max(innerHeight - dock - 86,0)}px 0px -${dock}px -${Math.max(innerWidth - 86,0)}px`});
-    document.querySelectorAll('main .btn, .pd-order, .product-name, .review-track, .benefits h3, .benefits p, .companion, .pd-pick, .pd-dots, .pd-window, #footer > p').forEach(element => watcher.observe(element));
+    document.querySelectorAll('main .btn, .hero-text h1, .hero-text .introduction, .pd-order, .product-name, .review-track, .benefits h3, .benefits p, .companion, .pd-pick, .pd-dots, .pd-window, #footer > p').forEach(element => watcher.observe(element));
   };
   observe();
   window.addEventListener('resize', observe);

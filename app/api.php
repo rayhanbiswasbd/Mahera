@@ -161,6 +161,18 @@ function saveSite(PDO $db, array $body): array
     } catch (InvalidArgumentException $e) {
         fail(422, $e->getMessage());
     }
+    // A stock key uses the package name, not its position. Keep legacy catalogs
+    // editable without accepting new ambiguities or rewriting historical SKUs.
+    $stored = null;
+    foreach ($body['site']['products'] as $product) {
+        $names = array_map('trim', array_column($product['variants'], 'name'));
+        if (count($names) === count(array_unique($names))) continue;
+        $stored ??= array_column(siteData($db)['site']['products'], null, 'slug');
+        $existing = $stored[$product['slug']]['variants'] ?? [];
+        if ($product['variants'] !== $existing) {
+            fail(422, '“'.$product['name'].'” পণ্যের প্রতিটি প্যাকেজের আলাদা নাম দিন।');
+        }
+    }
     $stmt = $db->prepare('UPDATE settings SET content = ?, revision = revision + 1 WHERE revision = ?');
     $stmt->execute([json_encode($body['site'], JSON_FLAGS), $body['revision']]);
     if ($stmt->rowCount() !== 1) {
@@ -978,7 +990,8 @@ function sendOrderNotifications(PDO $db, string $storage, string $id, callable $
     }
 }
 
-function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph, callable $telegram): array
+function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph, callable $telegram,
+    ?callable &$afterResponse): array
 {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -1036,7 +1049,6 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         $receipt = placeOrder($db, $body, $createdPhone);
         if ($createdPhone !== null) {
             // Order already committed. Keep network work outside the transaction and response.
-            ignore_user_abort(true);
             $purchase = null;
             try {
                 $purchase = metaPurchasePlan($db,$body['metaPurchase'] ?? null,$receipt['id']);
@@ -1044,8 +1056,7 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
             } catch (Throwable) {
                 error_log('Mahera purchase tracking unavailable');
             }
-            register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions, $telegram) {
-                finishOrderResponse();
+            $afterResponse = static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions, $telegram) {
                 sendOrderNotifications($db,$storage,$receipt['id'],$push,$telegram);
                 try {
                     checkWebOrder($db, $storage, $createdPhone, $send, $lookup, $receipt['id']);
@@ -1060,7 +1071,7 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
                         error_log('Mahera purchase delivery unavailable');
                     }
                 }
-            });
+            };
         }
         return $receipt;
     }
@@ -1136,11 +1147,9 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         $receipt = createManualOrder($db,requestBody(),$created);
         if ($created) {
             session_write_close();
-            ignore_user_abort(true);
-            register_shutdown_function(static function () use ($db,$storage,$receipt,$push,$telegram) {
-                finishOrderResponse();
+            $afterResponse = static function () use ($db,$storage,$receipt,$push,$telegram) {
                 sendOrderNotifications($db,$storage,$receipt['id'],$push,$telegram);
-            });
+            };
         }
         return $receipt;
     }
@@ -1215,21 +1224,40 @@ function serveApi(callable $send, callable $lookup, callable $push, callable $ad
 {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
+    $afterResponse = null;
     try {
         $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions, $graph ?? __NAMESPACE__ . '\\adsGraph',
-            $telegram ?? __NAMESPACE__ . '\\telegramHttp'), JSON_FLAGS);
+            $telegram ?? __NAMESPACE__ . '\\telegramHttp', $afterResponse), JSON_FLAGS);
         if (PHP_SAPI === 'cli-server' && in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH),['/api/order','/api/admin/orders'],true)
             && !ini_get('zlib.output_compression')) {
             header('Content-Length: '.strlen($json));
         }
+        if ($afterResponse && function_exists('ignore_user_abort')) ignore_user_abort(true);
         echo $json;
     } catch (RequestError $e) {
         http_response_code($e->getCode());
         echo json_encode(['error' => $e->getMessage()], JSON_FLAGS);
+        return;
     } catch (Throwable $e) {
         error_log('Mahera API ' . get_class($e) . ' at ' . basename($e->getFile()) . ':' . $e->getLine());
         http_response_code(500);
         echo json_encode(['error' => 'সার্ভারে সমস্যা হয়েছে। কিছুক্ষণ পর আবার চেষ্টা করুন।'], JSON_FLAGS);
+        return;
+    }
+
+    // Shared hosts can disable shutdown registration. The receipt has already
+    // been written, so a failed flush or delivery must never append an API error.
+    if ($afterResponse !== null) {
+        try {
+            finishOrderResponse();
+        } catch (Throwable) {
+            error_log('Mahera response flush unavailable');
+        }
+        try {
+            $afterResponse();
+        } catch (Throwable) {
+            error_log('Mahera post-order processing unavailable');
+        }
     }
 }
 

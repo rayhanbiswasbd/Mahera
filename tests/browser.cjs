@@ -476,6 +476,12 @@ async function run() {
       await resize(width);
       await visit('/','.hero');
       await layout('home-'+width,width===390);
+      if (width===320) {
+        await resize(320,568);
+        await sel('.floating.obscured').waitFor({state:'attached'});
+        assert(await sel('.floating').isHidden(),'Mobile chat leaves the hero heading readable');
+        await resize(width);
+      }
       assert(await sel('.site-header').evaluate(header=>header.offsetHeight <= 86),
         'Brand and order button should fit on one line at '+width);
       await verifyGrid(width <= 600 ? 1 : width <= 900 ? 2 : 3);
@@ -763,7 +769,9 @@ async function run() {
     assert.equal(await sel('#range').inputValue(),'30');
     await sel('#range').selectOption('7');
     assert.equal(await sel('.plot .day').count(),7);
+    const exactReceipt = page.waitForRequest(r=>r.url()===origin+'/api/orders' && r.method()==='POST');
     await sel('.order-row').press('Enter');
+    assert.equal((await exactReceipt).postDataJSON().exactId,id,'Dashboard opens one receipt even if another note mentions it');
     await sel('[data-status="0"]').waitFor();
     assert.equal(await sel('#search [name=q]').inputValue(),id);
     assert.equal(await sel('[data-status="0"]').inputValue(),'new');
@@ -771,6 +779,10 @@ async function run() {
     assert.match(await orderThumb.getAttribute('src'),/^\/assets\/muslima-\d+\.jpg/);
     await orderThumb.evaluate(image=>image.decode());
     await adminLayout('orders');
+    const freeSearch = page.waitForRequest(r=>r.url()===origin+'/api/orders' && r.method()==='POST');
+    await sel('#search [name=q]').fill('017');
+    await listAction(()=>sel('#search [name=q]').press('Enter'));
+    assert(!Object.hasOwn((await freeSearch).postDataJSON(),'exactId'),'A new query clears the receipt filter');
     await resize(1656,942);
     await listAction(()=>sel('#sidebar [data-view=web]').press('Enter'));
     assert.equal(await sel('#orders [data-invoice]').innerText(),id);

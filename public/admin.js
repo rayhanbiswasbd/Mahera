@@ -761,7 +761,7 @@ async function createFromAdmin(values) {
   });
   if (!receipt) return;
   setDirty(false);
-  navigate('orders', -1, {q:receipt.id, status:'', page:1,pageSize:20});
+  navigate('orders', -1, {q:receipt.id, exactId:receipt.id, status:'', page:1,pageSize:20});
   notify('অর্ডার তৈরি হয়েছে। ' + receipt.id + ' · বাকি ' + money(receipt.due));
 }
 
@@ -1721,7 +1721,7 @@ function productView() {
     box('wallet','প্যাকেজ ও বিক্রয়মূল্য',listEditor(base+'variants','প্যাকেজ',1,10,path =>
       grid(field(path+'.name','প্যাকেজের নাম','text','required'),amount(path+'.price','বিক্রয়মূল্য (৳)',1),
         field(path+'.description','প্যাকেজের বিবরণ','textarea'),check(path+'.needsSize','সাইজ বাছাই করতে হবে'))),
-      'প্রথম প্যাকেজের দাম কালেকশন ও পণ্যের পেজে দেখানো হবে।') +
+      'প্রতিটি প্যাকেজের আলাদা নাম দিন। প্রথম প্যাকেজের দাম কালেকশন ও পণ্যের পেজে দেখানো হবে।') +
     box('layers','সাইজ ও বৈশিষ্ট্য',grid(lines(base+'sizes','সাইজ','প্রতি লাইনে একটি করে, সর্বোচ্চ ৩০টি'),
       lines(base+'features','পণ্যের বৈশিষ্ট্য','প্রতি লাইনে একটি করে, সর্বোচ্চ ৩০টি'))) +
     gallery(base+'images','পণ্যের গ্যালারি',20,1);
@@ -1920,7 +1920,9 @@ app.addEventListener('click', e => {
   } else if (button.id === 'printOrders') {
     if (document.querySelector('#orders [data-pick]:checked')) window.print();
   } else if (d.orders != null) {
-    navigate('orders', -1, {q:d.orderId || '',status:d.orders,page:1,pageSize:20});
+    const filters = {q:d.orderId || '',status:d.orders,page:1,pageSize:20};
+    if (d.orderId) filters.exactId = d.orderId;
+    navigate('orders', -1, filters);
   } else if (d.view) navigate(d.view);
   else if (d.jump != null) {
     const section = document.getElementById('section-' + d.jump);
@@ -2084,6 +2086,7 @@ app.addEventListener('submit', e => {
     }
     if (values.riskThreshold) values.riskThreshold = Number(values.riskThreshold);
     search = {...search,...values,status:search.status,page:1};
+    if (search.q !== search.exactId) delete search.exactId;
     const summary = document.getElementById('appliedChecks');
     summary.querySelector('span').textContent = appliedChecks();
     summary.hidden = !appliedChecks();

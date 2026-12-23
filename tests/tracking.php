@@ -26,6 +26,8 @@ function exerciseTracking(Closure $guest, string $temp): void
     check($order===['id'=>$id,'createdAt'=>$date,'status'=>'new','total'=>1020,'trackingCode'=>null,'afterSales'=>null],
         'Exact public fields and saved order total only');
     check($guest($path,['id'=>strtolower($id),'phone'=>'+880 1700-000000'])===$order, 'Formatted phone and lowercase ID');
+    check($guest($path,['phone'=>'+৮৮০ (১৭) ০০০০-০০০০']+$pair)===$order, 'Checkout phone with parentheses');
+    $guest($path,['phone'=>'+880 (17) xxxx-0000']+$pair,422);
     $wrong = $guest($path,['phone'=>'01700000001']+$pair,404);
     check($wrong===$guest($path,['id'=>'MH-000000000000']+$pair,404), 'Identical missing and mismatched responses');
     foreach ([['phone'=>null],['id'=>[]],['id'=>'MH-short'],['phone'=>'01700000000','extra'=>'x']] as $bad) {

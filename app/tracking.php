@@ -10,7 +10,7 @@ function trackOrder(PDO $db, array $body): array
 {
     throttle($db, 'track', 20, 300);
     $id = strtoupper(digits(field($body, 'id', 15, 15)));
-    $phone = preg_replace('/[\s-]+/u', '', digits(field($body, 'phone', 11, 24)));
+    $phone = preg_replace('/[\s()-]+/u', '', digits(field($body, 'phone', 11, 24)));
     $phone = preg_replace('/^\+?88(?=01)/', '', $phone);
     if (count($body) !== 2 || !preg_match('/^MH-[A-F0-9]{12}$/D', $id)
         || !preg_match('/^01[3-9][0-9]{8}$/D', $phone)) {

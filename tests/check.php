@@ -609,6 +609,14 @@ function exercise(string $base, string $temp): void
     exerciseWatchCalendar($admin,$temp);
     $catalog = $admin('/api/admin/site');
     $admin('/api/admin/site', ['site' => [], 'revision' => $catalog['revision']], 422);
+    $duplicate = $catalog;
+    $variant = $duplicate['site']['products'][0]['variants'][0];
+    $variant['price']++;
+    $duplicate['site']['products'][0]['variants'][] = $variant;
+    $admin('/api/admin/site', $duplicate, 422);
+    $duplicate['site']['products'][0]['variants'][array_key_last($duplicate['site']['products'][0]['variants'])]['name'] .= ' ';
+    $admin('/api/admin/site', $duplicate, 422);
+    check($admin('/api/admin/site') === $catalog, 'Ambiguous stock keys rejected without changing published catalog');
     $admin('/api/upload', ['image' => new CURLStringFile('invalid', 'photo.png', 'image/png')], 422);
     $image = dirname(__DIR__) . '/public' . $catalog['site']['hero']['image'];
     $upload = $admin('/api/upload', ['image' => new CURLFile($image, 'image/jpeg', 'hero.jpg')]);
@@ -777,7 +785,13 @@ $requests = 0;
 try {
     $env = ['MAHERA_STORAGE' => $temp, 'MAHERA_UPLOADS' => $temp . '/images'] + getenv();
     unset($env['PHP_CLI_SERVER_WORKERS']);
-    $server = proc_open([PHP_BINARY, '-d', 'upload_max_filesize=5M', '-d', 'post_max_size=8M',
+    // Repeat the same receipt, retry and notification checks on a restricted PHP handler.
+    $limits = [];
+    if (in_array('--shared-host', $argv, true)) {
+        $disabled = trim(ini_get('disable_functions').',ignore_user_abort,register_shutdown_function', ',');
+        $limits = ['-d', 'disable_functions='.$disabled];
+    }
+    $server = proc_open([PHP_BINARY, ...$limits, '-d', 'upload_max_filesize=5M', '-d', 'post_max_size=8M',
         '-S', $address, '-t', 'public', 'tests/courier-router.php'],
         [1 => ['file', "$temp/stdout.log", 'w'], 2 => ['file', "$temp/stderr.log", 'w']], $pipes, $root, $env);
     check(is_resource($server), 'Cannot run local PHP server');
