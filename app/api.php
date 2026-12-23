@@ -215,6 +215,37 @@ function setupKey(PDO $db, string $file): void
     });
 }
 
+// Pre-identity shops keep their existing password and a known initial username.
+// This private record is separate from public shop contacts and business backups.
+function ownerIdentity(PDO $db, int $version): array
+{
+    $identity = orderTableExists($db, 'owner_identity')
+        ? $db->query('SELECT username, email FROM owner_identity WHERE id=1')->fetch()
+        : ['username'=>'admin', 'email'=>''];
+    // Never pair an older session or password hash with a newly saved login.
+    if ((int)$db->query('SELECT authVersion FROM settings WHERE id=1')->fetchColumn() !== $version) {
+        fail(401, 'অ্যাকাউন্টের তথ্য বদলেছে। আবার লগইন করুন।');
+    }
+    if (!$identity) {
+        throw new RuntimeException('Missing owner identity');
+    }
+    return $identity;
+}
+
+function validateOwnerIdentity(array $body): array
+{
+    $username = is_string($body['username'] ?? null) ? trim($body['username']) : '';
+    $email = array_key_exists('email', $body) ? $body['email'] : '';
+    if (!preg_match('/^[a-z0-9][a-z0-9._-]{2,63}$/iD', $username)) {
+        fail(422, 'ইউজারনেমে ৩–৬৪টি ইংরেজি অক্ষর, সংখ্যা, ডট, হাইফেন বা আন্ডারস্কোর দিন। অক্ষর বা সংখ্যা দিয়ে শুরু করুন।');
+    }
+    if (!is_string($email) || strlen(trim($email)) > 254
+        || (trim($email) !== '' && !filter_var(trim($email), FILTER_VALIDATE_EMAIL))) {
+        fail(422, 'সঠিক ইমেইল দিন অথবা ঘরটি খালি রাখুন।');
+    }
+    return ['username'=>$username, 'email'=>trim($email)];
+}
+
 function authenticate(PDO $db, string $path, array $body, string $keyFile, array $account): array
 {
     $version = $account['authVersion'];
@@ -228,16 +259,26 @@ function authenticate(PDO $db, string $path, array $body, string $keyFile, array
         return sessionInfo($version);
     }
     $bucket = throttle($db, 'auth', 8, 900);
-    // Older owner forms sent an empty username. Never interpret a named
-    // account request as a password-only owner login.
-    if ($path === '/api/login' && array_key_exists('username',$body) && $body['username'] !== '') {
-        fail(401, 'শুধু অ্যাডমিনের পাসওয়ার্ড দিয়ে লগইন করুন।');
-    }
-    $password = $body['password'] ?? null;
-    if (!is_string($password) || mb_strlen($password) < 10 || mb_strlen($password) > 128 || str_contains($password, "\0")) {
-        fail(422, 'পাসওয়ার্ড ১০ থেকে ১২৮ অক্ষরের হতে হবে।');
-    }
-    if ($path === '/api/setup') {
+    $password = $body['password'] ?? '';
+    $login = $path === '/api/login';
+    $setup = $path === '/api/setup';
+    if (!$setup) {
+        $current = $login ? $password : ($body['current'] ?? null);
+        $valid = $version > 0 && is_string($current) && strlen($current) <= 512
+            && !str_contains($current, "\0") && password_verify($current, $account['passwordHash']);
+        $owner = ownerIdentity($db, $version);
+        if ($login) {
+            $identifier = is_string($body['username'] ?? null) ? trim($body['username']) : '';
+            $matches = $identifier !== '' && strlen($identifier) <= 254
+                && (strcasecmp($identifier, $owner['username']) === 0
+                    || ($owner['email'] !== '' && strcasecmp($identifier, $owner['email']) === 0));
+            if (!$valid || !$matches) {
+                fail(401, 'ইউজারনেম, ইমেইল বা পাসওয়ার্ড সঠিক নয়।');
+            }
+        } elseif (!$valid) {
+            fail(401, 'বর্তমান পাসওয়ার্ড সঠিক নয়।');
+        }
+    } else {
         if ($version !== 0) {
             fail(409, 'অ্যাডমিন অ্যাকাউন্ট ইতিমধ্যে তৈরি হয়েছে।');
         }
@@ -246,31 +287,44 @@ function authenticate(PDO $db, string $path, array $body, string $keyFile, array
             || !hash_equals($key, trim($body['key']))) {
             fail(403, 'সেটআপ কী সঠিক নয়।');
         }
-    } else {
-        $current = $path === '/api/login' ? $password : ($body['current'] ?? null);
-        if (!$version || !is_string($current) || strlen($current) > 512 || str_contains($current, "\0")
-            || !password_verify($current, $account['passwordHash'])) {
-            fail(401, 'পাসওয়ার্ড সঠিক নয়।');
-        }
     }
-    if ($path !== '/api/login') {
-        // A concurrent setup or password change invalidates the previous version.
-        $change = $db->prepare('UPDATE settings SET passwordHash = ?, authVersion = authVersion + 1 WHERE authVersion = ?');
-        $change->execute([password_hash($password, PASSWORD_ARGON2ID), $version]);
-        if ($change->rowCount() !== 1) {
-            fail(409, 'অ্যাকাউন্ট পরিবর্তন করা হয়েছে। আবার লগইন করুন।');
+    if (!$login) {
+        $identity = $setup ? validateOwnerIdentity($body) : validateOwnerIdentity($body + $owner);
+        $replacePassword = $setup || $password !== '';
+        if ($replacePassword && (!is_string($password) || mb_strlen($password) < 10
+            || mb_strlen($password) > 128 || str_contains($password, "\0"))) {
+            fail(422, 'পাসওয়ার্ড ১০ থেকে ১২৮ অক্ষরের হতে হবে।');
         }
+        if (!$replacePassword && $identity === $owner) {
+            fail(422, 'ইউজারনেম, ইমেইল বা পাসওয়ার্ডে পরিবর্তন করুন।');
+        }
+        $hash = $replacePassword ? password_hash($password, PASSWORD_ARGON2ID) : $account['passwordHash'];
+        // A login identifier and its credential version must always change together.
+        writeTransaction($db, function () use ($db, $hash, $version, $identity) {
+            $change = $db->prepare('UPDATE settings SET passwordHash=?, authVersion=authVersion+1 WHERE authVersion=?');
+            $change->execute([$hash, $version]);
+            if ($change->rowCount() !== 1) {
+                fail(409, 'অ্যাকাউন্ট পরিবর্তন করা হয়েছে। আবার লগইন করুন।');
+            }
+            $db->exec('CREATE TABLE IF NOT EXISTS owner_identity (
+                id INTEGER PRIMARY KEY CHECK(id=1), username TEXT NOT NULL, email TEXT NOT NULL
+            )');
+            $db->prepare('INSERT INTO owner_identity (id, username, email) VALUES (1, ?, ?)
+                ON CONFLICT(id) DO UPDATE SET username=excluded.username, email=excluded.email')
+                ->execute([$identity['username'], $identity['email']]);
+            if (orderTableExists($db,'push_devices')) {
+                $db->prepare('DELETE FROM push_devices WHERE version<>?')->execute([$version+1]);
+            }
+        });
+        $owner = $identity;
         $version++;
-        if (orderTableExists($db,'push_devices')) {
-            $db->prepare('DELETE FROM push_devices WHERE version<>?')->execute([$version]);
-        }
-        if ($path === '/api/setup') {
+        if ($setup) {
             @unlink($keyFile);
         }
     }
     $db->prepare('DELETE FROM limits WHERE bucket = ?')->execute([$bucket]);
     rotateSession($version);
-    return sessionInfo($version);
+    return sessionInfo($version) + ['owner'=>$owner];
 }
 
 function uploadImage(): array
@@ -1007,6 +1061,8 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
     if ($path === '/api/session') {
         if ($session['setupRequired']) {
             setupKey($db, $keyFile);
+        } elseif ($session['authenticated']) {
+            $session['owner'] = ownerIdentity($db, $account['authVersion']);
         }
         return $session;
     }

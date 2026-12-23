@@ -3,10 +3,9 @@
 // Exercise the real dashboard and order API on runDevices' temporary store.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 const receipt = number=>'MH-'+String(number).padStart(12,'0');
 const bn = value=>value.toLocaleString('bn-BD');
@@ -47,14 +46,8 @@ async function orderWatch(page,device,tmp,password) {
     });
   };
   await page.goto('/admin');
-  await find('#auth').waitFor();
-  const fresh = await find('#auth [name=key]').count();
-  if (fresh) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  const fresh = await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await panel.waitFor();
   const today = await find('.work-title time').getAttribute('datetime');
   const day = offset=>new Date(Date.parse(today)+offset*86400000).toISOString().slice(0,10);

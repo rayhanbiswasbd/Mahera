@@ -1,0 +1,187 @@
+.login-scene {
+  --cyan:#44d9ff;
+  --mint:#52efb5;
+  --panel:clamp(344px,43svh,392px);
+  --wall:max(1040px,100vw,150svh);
+  --beam:clamp(62px,11svh,108px);
+  display:grid;
+  min-height:100vh;
+  min-height:100svh;
+  place-items:center;
+  padding:calc(var(--beam) + 40px) 16px max(18px,env(safe-area-inset-bottom));
+  position:relative;
+  isolation:isolate;
+  overflow:clip;
+  color:#f6faff;
+  background:#040b1e;
+  font-family:"Outfit","Hind Siliguri",sans-serif;
+}
+.login-frame {
+  position:relative;
+  width:min(100%,var(--panel));
+}
+/* Anchor the light to the form so it stays above the title on narrow screens. */
+.login-frame::before {
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  width:var(--wall);
+  aspect-ratio:3/2;
+  left:50%;
+  transform:translateX(-50%);
+  top:calc(-.09 * var(--wall) - var(--beam));
+  background:radial-gradient(ellipse 10% 13% at 50% 16%,#ffe7b885,transparent 85%),
+    linear-gradient(90deg,#06163d55,#11296424 50%,#06163d55),
+    url("/assets/owner-wall.webp") center/cover;
+  mask-image:linear-gradient(transparent,#000 6%,#000 85%,transparent);
+}
+.login-card {
+  display:grid;
+  position:relative;
+  gap:0;
+  padding:clamp(29px,5.6svh,42px) clamp(21px,4.5svh,30px) 5px;
+  border-radius:13px;
+  border:1px solid #3583d5;
+  background:radial-gradient(ellipse 64% 47% at 50% -12%,#ffe0ae91,#e8ac7140 42%,transparent 81%),
+    linear-gradient(135deg,#2e4a764a,transparent 58%),
+    linear-gradient(166deg,#162745c9,#081a39ec 50%,#082042e5);
+  box-shadow:inset 0 0 28px #356aee17,0 20px 48px #01081684,0 0 30px #095bc333;
+  -webkit-backdrop-filter:blur(19px);
+  backdrop-filter:blur(19px);
+}
+.login-card h1 {
+  text-align:center;
+  font-size:clamp(44px,6svh,48px);
+  line-height:1.17;
+  letter-spacing:-.035em;
+  font-weight:700;
+  margin:0 0 clamp(22px,4svh,30px);
+  background:linear-gradient(110deg,#36d5f9 29%,#55f1ab 54%,#36cfed 68%);
+  background-clip:text;
+  color:transparent;
+}
+.login-field {
+  display:flex;
+  align-items:center;
+  border-radius:50px;
+  border:1px solid #6087b88c;
+  padding-left:21px;
+  background:#030e245c;
+  box-shadow:inset 0 1px 8px #0002,0 0 12px #457edb12;
+  color:var(--cyan);
+}
+.login-field+.login-field {margin-top:16px;color:var(--mint)}
+.login-field:focus-within {border-color:var(--cyan);box-shadow:0 0 0 3px #2fccff24}
+.login-field>svg,.login-eye svg {filter:drop-shadow(0 0 6px #1cd8ff66)}
+#auth .login-field input {
+  border:0;
+  margin:0;
+  background:transparent;
+  color:#fff;
+  min-width:0;
+  flex:1;
+  font-size:16px;
+  outline:none;
+  height:clamp(44px,6.3svh,50px);
+  line-height:1.4;
+  padding:0 13px;
+  border-radius:50px;
+  caret-color:var(--cyan);
+  color-scheme:dark;
+}
+#auth .login-field input::placeholder {color:#e0e5f0;opacity:1;font-size:.92rem}
+#auth .login-field input:-webkit-autofill {
+  -webkit-text-fill-color:white;
+  box-shadow:inset 0 0 0 40px #10233e;
+}
+.login-eye,.login-install {
+  background:transparent;border:none;color:var(--cyan);border-radius:24px;
+  padding:0;min-height:44px;
+}
+.login-eye {width:46px;margin-right:3px}
+.login-eye:hover {background:#5fbdff14}
+.login-remember {
+  display:flex;align-items:center;gap:9px;justify-self:start;
+  min-height:46px;font-size:.84rem;font-weight:400;cursor:pointer;
+  padding:0 4px;color:#ecf3ff;
+}
+.login-remember input {
+  appearance:none;
+  margin:0;
+  width:13px;
+  height:13px;
+  border:1px solid #b4c6dc;
+  border-radius:2px;
+  display:grid;
+  place-content:center;
+}
+.login-remember input:checked {background:var(--mint);border-color:var(--mint)}
+.login-remember input:checked::after {
+  content:"";width:4px;height:7px;transform:rotate(45deg) translate(-1px,-1px);
+  border:solid #10233e;border-width:0 2px 2px 0;
+}
+.login-card .error {
+  color:#ffdae3;background:#651b38aa;border-color:#e67b9255;
+  margin-bottom:12px;font-size:.9rem;padding:9px 12px;
+}
+.login-submit {
+  min-height:clamp(44px,6.2svh,50px);color:#041526;
+  background:linear-gradient(105deg,#45bffe,#46dceb 46%,#53ebb0);
+  border:0;border-radius:40px;padding:8px 16px;
+  font-size:1.1rem;font-weight:650;box-shadow:0 8px 17px #00102665;
+}
+.login-submit:hover {filter:brightness(1.08)}
+.login-shop {
+  color:#dde7f5;
+  text-align:center;
+  justify-self:center;
+  padding:13px 6px 5px;
+  font-size:.87rem;text-decoration:none;
+}
+.login-shop strong {color:var(--mint);font-weight:600}
+.login-shop:hover strong {text-decoration:underline}
+.login-install {
+  position:relative;gap:8px;letter-spacing:.12em;font-weight:600;
+  color:#48e2ef;text-transform:uppercase;font-size:.76rem;
+}
+.login-install::before,.login-install::after {
+  content:"";height:1px;flex:1;
+  background:linear-gradient(90deg,transparent,#48deedb3);
+  margin-right:6px;
+}
+.login-install::after {transform:scaleX(-1);margin:0 0 0 6px}
+.login-install svg {width:15px;height:15px}
+.login-install:hover {color:#9bfbd9;background:#27cce40c}
+.login-scene :focus-visible {outline-color:#86edff}
+.login-brand {
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  font-size:1.33rem;font-weight:650;line-height:1.2;letter-spacing:-.02em;
+  margin-top:24px;
+  text-shadow:0 2px 8px #000;
+}
+.login-brand i {
+  width:24px;height:34px;background:var(--mint);
+  mask:url("/assets/logo.svg") center/contain no-repeat;
+}
+.login-brand strong {font-weight:inherit;color:var(--mint);margin-left:4px}
+@media(max-width:480px) {
+  .login-card {padding-inline:21px}
+  .login-field {padding-left:18px}
+}
+@media(max-height:530px) {
+  .login-scene {--beam:40px;padding-top:86px}
+  .login-card {padding-block:20px 5px}
+  .login-card h1 {font-size:36px;margin-bottom:15px}
+  .login-brand {margin-top:14px}
+}
+/* Use system weights where WebKit substitutes the lightest weight of Outfit. */
+@supports (-webkit-backdrop-filter:blur(1px)) {
+  .login-scene {font-family:system-ui,"Hind Siliguri",sans-serif}
+}
+@media (forced-colors:active) {
+  .login-remember input {appearance:auto}
+  .login-card h1 {color:CanvasText}
+  .login-card button {border:1px solid ButtonText}
+  .login-field:focus-within {outline:2px solid Highlight}
+}

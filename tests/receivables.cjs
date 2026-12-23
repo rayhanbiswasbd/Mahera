@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 // HTTP checks cover genuine order dates. Use a fixed reporting day to cover
 // both sides of each age boundary, leap day and an undated legacy order.
@@ -31,13 +31,8 @@ async function receivables(page,device,tmp,password) {
     await route.fulfill({response,json:data});
   });
   await page.goto('/admin/payments');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   const age=find('#bizAge'), carrier=find('#bizCarrier'), due=find('#bizDue'), save=find('#dueDownload');
   const ids=()=>find('#bizResults [data-collect]').allTextContents();
   const csv=async()=>{

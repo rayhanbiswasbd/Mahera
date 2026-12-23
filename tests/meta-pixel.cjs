@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {createHash} = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function metaPixel(page,device,tmp,password) {
   const pixelId='123456789012345', token='simulated-capi-token';
@@ -40,13 +40,8 @@ async function metaPixel(page,device,tmp,password) {
   }
 
   await page.goto(admin);
-  await find('#auth').waitFor();
-  if (await page.locator('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  const initial=await settings('GET',()=>find('#auth button').tap());
+  await fillOwner(page,tmp,password);
+  const initial=await settings('GET',()=>find('#auth button[type=submit]').tap());
   assert(!initial.enabled && !initial.hasToken);
   assert.equal(await field('accessToken').getAttribute('type'),'password');
   await field('pixelId').fill(pixelId);

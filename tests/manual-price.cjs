@@ -1,9 +1,8 @@
 'use strict';
 
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function manualPrice(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
@@ -17,13 +16,8 @@ async function manualPrice(page,device,tmp,password) {
   const screen = page.viewportSize();
 
   await page.goto('/admin/new-order');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await form.waitFor();
   const product = await page.evaluate(async()=>(await api('admin/site')).site.products.find(p=>p.slug==='sanzida-set'));
   const [full,other] = product.variants;

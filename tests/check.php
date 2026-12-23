@@ -537,6 +537,7 @@ function exercise(string $base, string $temp): void
     }
     check(str_contains($adminShell,'/admin.webmanifest') && !str_contains($guest('/'),'/admin.webmanifest'), 'Dashboard-only application');
     foreach (['/business.css','/business.js','/insights.js','/insights.css','/alerts.js','/alerts.css',
+        '/owner-login.css','/assets/owner-wall.webp',
         '/client-filter.js','/client-filter.css','/shop-analysis.js','/shop-analysis.css',
         '/order-watch.js','/order-watch.css','/selected-summary.js','/selected-summary.css',
         '/order-tools.js','/order-tools.css','/invoice.js','/invoice.css',
@@ -582,11 +583,25 @@ function exercise(string $base, string $temp): void
     $key = file_get_contents($temp . '/setup-key.txt');
     $password = bin2hex(random_bytes(16));
     $admin('/api/setup', ['key' => 'bad', 'password' => $password], 403);
-    $created = $admin('/api/setup', compact('key', 'password'));
+    $identity = ['username'=>'Owner.Shop', 'email'=>'owner@example.test'];
+    $setup = compact('key', 'password') + $identity;
+    $admin('/api/setup', compact('key', 'password'), 422);
+    $admin('/api/setup', ['username'=>'ab'] + $setup, 422);
+    $admin('/api/setup', ['email'=>'invalid'] + $setup, 422);
+    $created = $admin('/api/setup', $setup);
     check($created['authenticated'] && $created['csrf'] !== $session['csrf'] && !is_file($temp . '/setup-key.txt'), 'One-time setup');
-    $other('/api/session');
-    $other('/api/setup', compact('key', 'password'), 409);
-    $other('/api/login', compact('password'));
+    check($created['owner']==$identity && $admin('/api/session')['owner']==$identity, 'Owner profile after setup and reload');
+    check(!array_key_exists('owner',$other('/api/session')) && !str_contains(json_encode($guest('/api/site')),$identity['email']),
+        'The guest session and storefront do not reveal the owner identity');
+    $other('/api/setup', $setup, 409);
+    $other('/api/login', compact('password'), 401);
+    $other('/api/login', ['username'=>'  ', 'password'=>$password], 401);
+    $unknown = $other('/api/login', ['username'=>'admin', 'password'=>$password], 401);
+    $wrong = $other('/api/login', ['username'=>$identity['username'], 'password'=>bin2hex(random_bytes(16))], 401);
+    check(!empty($unknown['error']) && $unknown['error']===$wrong['error'] && !$other('/api/session')['authenticated'],
+        'Invalid credentials use the same error and grant no access');
+    $emailLogin = $other('/api/login', ['username'=>strtoupper($identity['email']), 'password'=>$password]);
+    check($emailLogin['authenticated'] && $emailLogin['owner']==$identity, 'Email login accepts case differences');
 
     exerciseSlides($guest, $admin, $temp);
     exerciseOrderWatch($guest,$admin,$temp);
@@ -680,17 +695,22 @@ function exercise(string $base, string $temp): void
     check(!$published['reviews'] && !$published['hero'] && !$published['phone'], 'Hidden media and contact redacted');
     check(!str_contains($guest('/'), 'review-101.jpg'), 'Disabled reviews absent from page');
     exerciseBackups($guest,$admin,$temp,$password);
-    $admin('/api/password', ['current' => $password, 'password' => bin2hex(random_bytes(16))]);
+    $nextPassword = bin2hex(random_bytes(16));
+    $changedOwner = $admin('/api/password', ['current'=>$password, 'password'=>$nextPassword]);
+    check($changedOwner['owner']==$identity, 'Password-only change preserves both login identifiers');
     $other('/api/orders', null, 401);
     check($admin('/api/admin/push',['action'=>'status'])['count']===0,'Password change revokes every push device');
     $admin('/api/orders');
     $admin('/api/logout', []);
     $admin('/api/dashboard', null, 401);
     $admin('/api/orders', null, 401);
+    exerciseOwnerUpgrade($admin,$other,$temp,$nextPassword,$identity);
+    // A valid username with the previous password must still be rate limited.
+    $invalid = ['username'=>$identity['username'],'password'=>$password];
     for ($i = 0; $i < 8; $i++) {
-        $admin('/api/login', compact('password'), 401);
+        $admin('/api/login', $invalid, 401);
     }
-    $admin('/api/login', compact('password'), 429);
+    $admin('/api/login', $invalid, 429);
 }
 
 require_once __DIR__.'/fraud.php';

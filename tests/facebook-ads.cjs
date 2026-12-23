@@ -1,8 +1,7 @@
 'use strict';
-const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function facebookAds(page,device,tmp,password) {
   const f=s=>page.locator(s).first();
@@ -12,13 +11,8 @@ async function facebookAds(page,device,tmp,password) {
   const token=form+' input[name=accessToken]';
   const id=form+' input[name=accountId]';
   await page.goto('/admin/facebook-ads');
-  await f('#auth').waitFor();
-  if(await f('#auth [name=key]').count()){
-    await f('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await f('#auth [name=repeat]').fill(password);
-  }
-  await f('#auth [name=password]').fill(password);
-  await tap('#auth button');
+  await fillOwner(page,tmp,password);
+  await tap('#auth button[type=submit]');
   await f(form).waitFor();
   const writes=[];
   page.on('request',r=>{

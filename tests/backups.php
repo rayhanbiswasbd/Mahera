@@ -18,7 +18,8 @@ function exerciseBackups(Closure $guest, Closure $admin, string $temp, string $p
     $file = static fn(string $id)=>$temp.'/mahera-'.$id.'.mab';
     $db = new PDO('sqlite:'.$temp.'/mahera.sqlite');
     $sql = static fn(string $table)=>$db->query("SELECT * FROM $table")->fetchAll(PDO::FETCH_ASSOC);
-    $auth = static fn()=>$db->query('SELECT passwordHash,authVersion FROM settings')->fetch(PDO::FETCH_ASSOC);
+    $auth = static fn()=>[$db->query('SELECT passwordHash,authVersion FROM settings')->fetch(PDO::FETCH_ASSOC),
+        $sql('owner_identity')];
     $beforeAuth = $auth();
     check(!$db->query('PRAGMA foreign_key_check')->fetch(),'All fixture references have parents');
     $site = $admin('/api/admin/site');
@@ -63,7 +64,8 @@ function exerciseBackups(Closure $guest, Closure $admin, string $temp, string $p
         && !str_contains($secret,$orders[0]['phone']) && !str_contains(json_encode($state()),$password)
         && !str_contains(json_encode($state()),$temp) && strlen(file_get_contents($temp.'/backups.key'))===32,
         'Private, encrypted archive and safe metadata');
-    check($admin($path,$verify)['verified']['orders']===count($orders),'Verified archive count');
+    $counts = $admin($path,$verify)['verified'];
+    check($counts['orders']===count($orders) && !isset($counts['owner_identity']), 'Verified order count, no owner identity in backups');
     $admin($path,$restore($id),403,false);
     $admin($path,['confirm'=>false]+$restore($id),422);
     $admin($path,['password'=>'wrong']+$restore($id),403);

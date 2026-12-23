@@ -3,19 +3,13 @@
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function campaigns(page,device,tmp,password) {
   const f=s=>page.locator(s);
   await page.goto('/admin/campaigns');
-  await f('#auth').waitFor();
-  const setup=await f('#auth [name=key]').count();
-  if (setup) {
-    await f('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await f('#auth [name=repeat]').fill(password);
-  }
-  await f('#auth [name=password]').fill(password);
-  await Promise.all([page.waitForResponse('**/api/admin/fraud-retry').then(r=>r.finished()),f('#auth button').tap()]);
+  const setup = await fillOwner(page,tmp,password);
+  await Promise.all([page.waitForResponse('**/api/admin/fraud-retry').then(r=>r.finished()),f('#auth button[type=submit]').tap()]);
   await f('.cr-empty').waitFor();
   const accountId='123456789012345';
   const ads=body=>page.evaluate(body=>api('admin/facebook-ads',body),{accountId,...body});

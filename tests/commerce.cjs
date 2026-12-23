@@ -1,8 +1,7 @@
 // Exercise the actual checkout, owner console and public lookup on one disposable order.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function commerce(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
@@ -30,13 +29,8 @@ async function commerce(page,device,tmp,password) {
     }
   }
   await page.goto('/admin');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await fill('#auth [name=key]',fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await fill('#auth [name=repeat]',password);
-  }
-  await fill('#auth [name=password]',password);
-  await tap('#auth button');
+  await fillOwner(page,tmp,password);
+  await tap('#auth button[type=submit]');
   await tap('#dashboard [data-view=coupons]');
   await fill('#couponForm [name=code]',code);
   await fill('#couponForm [name=amount]','10');

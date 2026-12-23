@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 function seed(tmp) {
   assert(/^mahera-ui-mobile-[a-zA-Z0-9_-]+$/.test(path.basename(tmp)));
@@ -55,11 +55,9 @@ async function productProfit(page,device,tmp,password) {
   await find('#auth').waitFor();
   if (await find('#auth [name=key]').count()) {
     seed(tmp);
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
   }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await ready();
   assert.equal(await find('.pp-item').count(),3);
   assert.deepEqual(await find('.pp-stats strong').allInnerTexts(),['৳৪,৫০০','৳৪৫০','৳৯০','৳৩৬০']);

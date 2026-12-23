@@ -3,10 +3,9 @@
 // Only use the isolated runDevices database. Each phone has one customer profile.
 const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
-const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 const phone = n=>'01700000'+String(n).padStart(3,'0');
 const bn = n=>n.toLocaleString('bn-BD');
 
@@ -48,14 +47,8 @@ async function clientFilters(page,device,tmp,password) {
   const rows = find('#clientRows [data-client]');
   const portrait = page.viewportSize();
   await page.goto('/admin/customers');
-  await find('#auth').waitFor();
-  const fresh = await find('#auth [name=key]').count();
-  if (fresh) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  const fresh = await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await form.waitFor();
   if (fresh) {
     assert.equal(await rows.count(),0);

@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function worker() {
   const events={},shown=[],opened=[],receipts=[];
@@ -91,13 +91,8 @@ async function push(page,device,tmp,password) {
     },configurable:true});
   });
   await page.goto('/admin/notifications');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await find('#pushToggle:enabled').waitFor();
   assert.equal(await page.evaluate(()=>Notification.permission),'default');
   assert.equal(fs.existsSync(path.join(tmp,'webpush.pem')),device==='Pixel 7');

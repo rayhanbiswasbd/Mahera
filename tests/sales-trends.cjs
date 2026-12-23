@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const {execFileSync} = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 function history(tmp) {
   assert(/^mahera-ui-mobile-[a-zA-Z0-9_-]+$/.test(path.basename(tmp)));
@@ -48,11 +48,9 @@ async function salesTrends(page,device,tmp,password) {
   await find('#auth').waitFor();
   if (await find('#auth [name=key]').count()) {
     history(tmp);
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
   }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await find('#salesRevenue').waitFor();
   await choose('2021-06-03','2021-06-04');
   assert.equal(await find('#salesRevenue').textContent(),'৳১,৫০০');

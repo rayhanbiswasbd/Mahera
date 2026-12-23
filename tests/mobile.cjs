@@ -9,6 +9,21 @@ const os = require('node:os');
 const path = require('node:path');
 const {chromium,webkit,devices} = require('playwright');
 
+// The first profile sets up the disposable shop. The next signs into the same
+// single-owner account. Keep submit in the caller so it can await page-specific requests.
+async function fillOwner(page,tmp,password) {
+  const form = page.locator('#auth');
+  await form.waitFor();
+  const setup = await form.locator('[name=key]').count() > 0;
+  if (setup) {
+    await form.locator('[name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
+    await form.locator('[name=repeat]').fill(password);
+  }
+  await form.locator('[name=username]').fill('admin');
+  await form.locator('[name=password]').fill(password);
+  return setup;
+}
+
 async function exercise(page,device,tmp,password) {
   const ios = device.startsWith('iPhone');
   const portrait = page.viewportSize();
@@ -89,10 +104,8 @@ async function exercise(page,device,tmp,password) {
   await page.goto('/admin');
   await find('#auth').waitFor();
   if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-    await find('#auth [name=password]').fill(password);
-    await tap('#auth button');
+    await fillOwner(page,tmp,password);
+    await tap('#auth button[type=submit]');
     await find('#dashboard .dash-grid').waitFor();
     await tap('#openMenu');
     await tap('#logout');
@@ -102,8 +115,8 @@ async function exercise(page,device,tmp,password) {
   await tap('[data-install]');
   assert.match(await find('#installHelp h3').first().innerText(),ios?/iPhone/:/Android/);
   await tap('#installHelp button');
-  await find('#auth [name=password]').fill(password);
-  await tap('#auth button');
+  await fillOwner(page,tmp,password);
+  await tap('#auth button[type=submit]');
   await find('#dashboard .dash-grid').waitFor();
   for (const width of [320,portrait.width,768,1024]) {
     await page.setViewportSize({width,height:portrait.height});
@@ -326,5 +339,5 @@ async function runDevices(journey) {
   }
 }
 
-module.exports = {runDevices};
+module.exports = {runDevices,fillOwner};
 if (require.main===module) runDevices(exercise).catch(error=>{console.error(error);process.exitCode=1;});

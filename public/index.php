@@ -28,7 +28,7 @@ function missing(): never
 }
 
 // Serve a fixed set of file types on the local server and on Apache.
-if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|facebook-ads|ads-connect|ads-callback|meta-pixel|campaigns|partial|return-analytics|stock-control|utm|product-profit|backups|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|courier-actions|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
+if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/owner-wall\.webp|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|owner-login|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|facebook-ads|ads-connect|ads-callback|meta-pixel|campaigns|partial|return-analytics|stock-control|utm|product-profit|backups|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|courier-actions|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
     $file = str_starts_with($path, '/uploads/')
         ? (getenv('MAHERA_UPLOADS') ?: __DIR__.'/uploads').'/'.basename($path)
         : __DIR__.$path;

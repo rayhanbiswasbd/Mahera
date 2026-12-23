@@ -1,24 +1,18 @@
 'use strict';
 
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function utm(page,device,tmp,password) {
   const q=s=>page.locator(s).first();
   const fill=(s,v)=>q(s).fill(v);
   const id=device.startsWith('iPhone')?'120709347691845021':'120709347691845022';
   await page.goto('/admin/utm');
-  await q('#auth').waitFor();
-  if (await page.locator('#auth [name=key]').count()) {
-    await fill('#auth [name=key]',fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await fill('#auth [name=repeat]',password);
-  }
-  await fill('#auth [name=password]',password);
+  await fillOwner(page,tmp,password);
   // Wait for the owner poll before navigating away so WebKit never aborts it mid-response.
   const poll=()=>page.waitForResponse('**/api/admin/fraud-retry').then(r=>r.finished());
-  await Promise.all([poll(),q('#auth button').tap()]);
+  await Promise.all([poll(),q('#auth button[type=submit]').tap()]);
   await q('#utReport').waitFor();
   await q('#utToggle').press('Enter');
   await q('#utBuilder').waitFor();

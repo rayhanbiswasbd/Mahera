@@ -4,19 +4,13 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function fixture(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
   await page.goto('/admin/stock');
-  await find('#auth').waitFor();
-  const fresh = await find('#auth [name=key]').count();
-  if (fresh) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  const fresh = await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await find('#inventoryValue').waitFor();
   if (fresh) {
     assert.match(await find('#inventoryValue strong').innerText(),/—/);

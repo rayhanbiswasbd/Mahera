@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function returnAnalytics(page,device,tmp,password) {
   const q=s=>page.locator(s);
@@ -28,11 +28,9 @@ async function returnAnalytics(page,device,tmp,password) {
           Mahera\recordUtm($db,$id,['source'=>'facebook','id'=>'123456789012345678','campaign'=>'ঈদ অফার']);
       }
     `,tmp],{windowsHide:true});
-    await q('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await q('#auth [name=repeat]').fill(password);
   }
-  await q('#auth [name=password]').fill(password);
-  await Promise.all([page.waitForResponse('**/api/admin/fraud-retry').then(r=>r.finished()),q('#auth button').tap()]);
+  await fillOwner(page,tmp,password);
+  await Promise.all([page.waitForResponse('**/api/admin/fraud-retry').then(r=>r.finished()),q('#auth button[type=submit]').tap()]);
   async function layout(key) {
     for (const width of [320,390,768,1350]) {
       await page.setViewportSize({width,height:900});

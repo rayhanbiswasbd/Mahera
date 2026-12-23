@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function restock(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
@@ -34,13 +34,8 @@ async function restock(page,device,tmp,password) {
   }
 
   await page.goto('/admin/stock');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await open.waitFor();
   assert(await open.isDisabled());
 

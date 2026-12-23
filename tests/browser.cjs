@@ -586,9 +586,10 @@ async function run() {
     await verifyEmblem('.auth .brand img');
     await adminLayout('setup');
     const password = crypto.randomBytes(20).toString('hex');
+    await sel('#auth [name=username]').fill('admin');
     await sel('[name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
     for(const name of ['password','repeat']) await sel('[name='+name+']').fill(password);
-    await sel('#auth button').click();
+    await sel('#auth button[type=submit]').click();
     const screen = async id => {
       await sel('#sidebar').waitFor({state:'attached'});
       if (!await sel('#sidebar').isVisible()) await sel('#openMenu').click();
@@ -973,12 +974,16 @@ async function run() {
     await sel('#auth [name=password]').waitFor();
     await layout('admin-login-mobile');
     await visit('/admin/orders','#auth');
-    assert.deepEqual(await sel('#auth input').evaluateAll(inputs=>inputs.map(input=>input.name)),['password']);
+    assert.deepEqual(await sel('#auth input[required]').evaluateAll(inputs=>inputs.map(input=>input.name)),
+      ['username','password']);
+    assert.equal(await sel('#auth [name=username]').getAttribute('autocomplete'),'username');
     assert.equal(await sel('#auth [name=password]').getAttribute('autocomplete'),'current-password');
-    assert(!/স্টাফ|ইউজারনেম/.test(await sel('#auth').innerText()));
+    assert.equal(await sel('#auth [name=password]').getAttribute('type'),'password');
+    assert.doesNotMatch(await sel('#auth').innerText(),/স্টাফ|forgot|reset password|register|পাসওয়ার্ড ভুলে/i);
     await adminLayout('owner-login');
+    await sel('#auth [name=username]').fill('admin');
     await sel('#auth [name=password]').fill(password);
-    await sel('#auth button').click();
+    await sel('#auth button[type=submit]').click();
     await sel('.dispatch-ledger').waitFor();
     assert.equal(page.url(),origin+'/admin/orders');
     await screen('dashboard');
@@ -1579,7 +1584,7 @@ async function run() {
     await sel(dashboard).waitFor();
     assert.equal(await sel('[data-view=staff],a[href="/admin/staff"],script[src="/staff.js"],link[href="/staff.css"]').count(),0);
     assert.equal(await shortcuts.locator('[data-view]').count(),5);
-    console.log('PASS single-owner password login, protected routes, dashboard shortcuts and no staff UI');
+    console.log('PASS single-owner username and password login, protected routes, dashboard shortcuts and no staff UI');
     assert.deepEqual(errors,[]);
     console.log('PASS real admin setup, status, product and hero edits, upload, logout, re-login and published store');
   } catch (err) {

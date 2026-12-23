@@ -2,9 +2,8 @@
 
 // All catalogue changes, orders and simulated fraud responses live in runDevices' disposable fixture.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function repeat(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
@@ -15,13 +14,8 @@ async function repeat(page,device,tmp,password) {
   const lines = form.locator('[data-line]');
   const row = id=>find('#orders .order').filter({hasText:id});
   await page.goto('/admin/all-orders');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await find('#orders[aria-busy=false]').waitFor();
 
   const data = await page.evaluate(async ios=>{

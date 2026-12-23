@@ -1,9 +1,8 @@
 'use strict';
 
-const fs=require('node:fs');
 const path=require('node:path');
 const assert=require('node:assert/strict');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function adsConnect(page,device,tmp,password) {
   const f=s=>page.locator(s).first();
@@ -31,13 +30,8 @@ async function adsConnect(page,device,tmp,password) {
     if (req.url().endsWith('/api/admin/ads-controls')) changes.push(req.postDataJSON().action);
     if (req.url().endsWith('/api/admin/ads-sync')) sync.push(req.postDataJSON().action);
   });
-  await f('#auth').waitFor();
-  if (await f('#auth [name=key]').count()) {
-    await f('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await f('#auth [name=repeat]').fill(password);
-  }
-  await f('#auth [name=password]').fill(password);
-  await tap('#auth button');
+  await fillOwner(page,tmp,password);
+  await tap('#auth button[type=submit]');
   const portrait=page.viewportSize();
   async function layout(stage) {
     for (const width of [320,390,768,1350]) {

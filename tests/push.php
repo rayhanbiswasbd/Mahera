@@ -91,7 +91,7 @@ function exercisePush(Closure $guest,Closure $admin,Closure $other,string $temp,
     $admin($path,$enable+$live);
     $other($path,$enable+$old);
     $other('/api/logout',['pushDevice'=>'']);
-    $other('/api/login',compact('password'));
+    $other('/api/login',['username'=>$admin('/api/session')['owner']['username'],'password'=>$password]);
     check($admin($path,$status+$live)['count']===1 && $admin($path,$status+$live)['enabled'],
         'Logout revokes only that device');
 }

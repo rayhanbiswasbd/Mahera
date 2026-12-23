@@ -2,9 +2,8 @@
 
 // Run only in the temporary owner and storefront environment from mobile.cjs.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function packing(page,device,tmp,password) {
   const find = selector=>page.locator(selector);
@@ -14,13 +13,8 @@ async function packing(page,device,tmp,password) {
   const sheet = find('#packingSheet');
 
   await page.goto('/admin/all-orders');
-  await find('#auth').waitFor();
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await find('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await find('#auth button[type=submit]').tap();
   await open.waitFor();
   const ids=await page.evaluate(async device=>{
     const catalog = await api('admin/site');

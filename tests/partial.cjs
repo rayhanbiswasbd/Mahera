@@ -1,10 +1,9 @@
 'use strict';
 
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function partial(page,device,tmp,password) {
   const q=s=>page.locator(s);
@@ -26,11 +25,9 @@ async function partial(page,device,tmp,password) {
           Mahera\recordBusinessDate($db,$id,'partial');
       }
     `,tmp],{windowsHide:true});
-    await q('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await q('#auth [name=repeat]').fill(password);
   }
-  await q('#auth [name=password]').fill(password);
-  await q('#auth button').tap();
+  await fillOwner(page,tmp,password);
+  await q('#auth button[type=submit]').tap();
   const wait=()=>q('#partial[aria-busy=false] .part-card').first().waitFor();
   await wait();
   assert.equal(await q('.part-card').count(),2);

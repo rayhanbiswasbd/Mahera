@@ -157,36 +157,103 @@ const logoUrl = (url, compact = false) => url === '/assets/logo.svg'
   ? url + '?v=2' + (compact ? '#mark' : '') : url;
 const brand = () => `<div class="brand"><img src="${esc(logoUrl(saved?.logo || '/assets/logo.svg', true))}" alt="">
   <div><b>${esc(saved?.brand || 'Mahera')}</b><span>অ্যাডমিন প্যানেল</span></div></div>`;
-const password = (name, label, auto = 'new-password') => `<label class="col">${label}
-  <input type="password" autocomplete="${auto}" required minlength="10" maxlength="128" name="${name}"></label>`;
-const newPassword = () => `${password('password','নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)')}
-  ${password('repeat','নতুন পাসওয়ার্ড আবার লিখুন')}`;
-const authError = '<p id="error" role="alert" class="error" hidden></p>';
+const password = (name, label, auto = 'new-password', required = true) => `<label class="col">${label}
+  <input type="password" autocomplete="${auto}" ${required?'required':''} minlength="10" maxlength="128" name="${name}"></label>`;
+const newPassword = (required=true) => `${password('password','নতুন পাসওয়ার্ড (কমপক্ষে ১০ অক্ষর)','new-password',required)}
+  ${password('repeat','নতুন পাসওয়ার্ড আবার লিখুন','new-password',required)}`;
+const authError = '<p id="error" role="alert" class="error" lang="bn" hidden></p>';
+const ownerFields = (owner={}) => `<label class="col">অ্যাডমিন ইউজারনেম
+    <input name="username" required autocomplete="username" autocapitalize="none" spellcheck="false"
+      minlength="3" maxlength="64" value="${esc(owner.username)}" aria-describedby="ownerFormat">
+    <small id="ownerFormat">ইংরেজি অক্ষর বা সংখ্যা দিয়ে শুরু করুন। ডট, হাইফেন ও আন্ডারস্কোরসহ ৩–৬৪ অক্ষর।</small></label>
+  <label class="col">লগইন ইমেইল (ঐচ্ছিক)
+    <input name="email" type="email" autocomplete="email" autocapitalize="none" spellcheck="false"
+      maxlength="254" value="${esc(owner.email)}"></label>`;
+
+const rememberedOwnerKey = 'mahera.ownerLogin';
+function rememberOwner(identifier) {
+  try {
+    if (identifier) localStorage.setItem(rememberedOwnerKey,identifier);
+    else localStorage.removeItem(rememberedOwnerKey);
+  } catch { /* Private browsing may disable local storage. */ }
+}
 
 function authView() {
   document.title = 'Mahera | অ্যাডমিন প্যানেল';
   syncAlerts(null);
-  const first = session.setupRequired;
-  app.innerHTML = `<main class="center" id="main"><div class="auth-shell">
-    <form id="auth" class="auth stack"><div class="auth-band">${brand()}${icon('password')}</div>
-      <div><h1>${first ? 'অ্যাডমিন সেটআপ' : 'লগইন করুন'}</h1>
-      <p class="muted">${first ? 'সার্ভারের storage/setup-key.txt ফাইলের একবার ব্যবহারযোগ্য কোড দিন।' : 'অ্যাডমিন পাসওয়ার্ড দিন।'}</p></div>
-      ${first ? '<label class="col">সেটআপ কোড<input name="key" required autocomplete="off" spellcheck="false"></label>' + newPassword()
-        : password('password','পাসওয়ার্ড','current-password')}
-      ${authError}
-      <button class="primary">${first ? 'পাসওয়ার্ড সেট করুন' : 'লগইন করুন'} ${icon('right')}</button>
-      <a class="auth-back" href="/">${icon('back')} দোকানে ফিরুন</a>
-    </form>
-    <button type="button" data-install>${icon('install')} অ্যাপ ইনস্টল করুন</button>
+  if (session.setupRequired) {
+    app.innerHTML = `<main class="center" id="main"><div class="auth-shell">
+      <form id="auth" method="post" class="auth stack"><div class="auth-band">${brand()}${icon('password')}</div>
+        <div><h1>অ্যাডমিন সেটআপ</h1>
+        <p class="muted">সার্ভারের storage/setup-key.txt ফাইলের একবার ব্যবহারযোগ্য কোড দিন।</p></div>
+        <label class="col">সেটআপ কোড<input name="key" required autocomplete="off" spellcheck="false"></label>
+        ${ownerFields()}${newPassword()}${authError}
+        <button class="primary" type="submit">অ্যাকাউন্ট সেট করুন ${icon('right')}</button>
+        <a class="auth-back" href="/">${icon('back')} দোকানে ফিরুন</a>
+      </form>
+      <button type="button" data-install>${icon('install')} অ্যাপ ইনস্টল করুন</button>
     </div></main>`;
+    return;
+  }
+
+  document.title = 'Login | Mahera Admin';
+  app.innerHTML = `<main id="main" class="login-scene" lang="en">
+    <div class="login-frame">
+      <form id="auth" method="post" class="login-card" aria-labelledby="loginTitle">
+        <h1 id="loginTitle">Login</h1>
+        <div class="login-field">
+          ${icon('user')}
+          <input required name="username" aria-label="Username or email" placeholder="Username or email"
+            autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="254">
+        </div>
+        <div class="login-field">
+          ${icon('password')}
+          <input required type="password" name="password" id="loginPassword" autocomplete="current-password"
+            aria-label="Password" placeholder="Password" maxlength="128">
+          <button type="button" class="login-eye" aria-label="Show password" aria-controls="loginPassword"
+            aria-pressed="false">${icon('eye')}</button>
+        </div>
+        <label class="login-remember" title="Save only the username or email on this device">
+          <input type="checkbox" id="rememberOwner" aria-label="Remember my username or email on this device"> Remember me
+        </label>
+        ${authError}
+        <button type="submit" class="login-submit">Login</button>
+        <a class="login-shop" href="/">Back to <strong>Mahera Store</strong></a>
+        <button type="button" class="login-install" data-install>${icon('install')} Install app</button>
+      </form>
+      <div class="login-brand"><i aria-hidden="true"></i><span>Mahera<strong>Admin</strong></span></div>
+    </div>
+  </main>`;
+  const form = document.getElementById('auth');
+  const remember = document.getElementById('rememberOwner');
+  try {
+    const username = localStorage.getItem(rememberedOwnerKey);
+    if (username) {
+      form.elements.username.value = username;
+      remember.checked = true;
+    }
+  } catch { /* Login works without remembering the identifier. */ }
+  remember.onchange = ()=>{if (!remember.checked) rememberOwner('');};
+  const reveal = form.querySelector('.login-eye');
+  reveal.onclick = ()=>{
+    const field = form.elements.password;
+    const visible = field.type==='password';
+    field.type = visible ? 'text' : 'password';
+    reveal.setAttribute('aria-pressed',String(visible));
+    reveal.setAttribute('aria-label',visible?'Hide password':'Show password');
+    reveal.innerHTML = icon(visible?'eyeOff':'eye');
+  };
 }
 
 function passwordView() {
-  return `<form id="password" class="box stack">
-    <div class="box-heading">${icon('password')}<div><h2>পাসওয়ার্ড পরিবর্তন করুন</h2>
-      <p class="muted small">বর্তমান পাসওয়ার্ড দিয়ে নতুন পাসওয়ার্ডটি নিশ্চিত করুন।</p></div></div>
-    ${password('current','বর্তমান পাসওয়ার্ড','current-password')}${newPassword()}${authError}
-    <div><button class="primary">${icon('save')} নতুন পাসওয়ার্ড সেভ করুন</button></div>
+  return `<form id="password" method="post" class="box stack">
+    <div class="box-heading">${icon('password')}<div><h2>লগইন তথ্য ও পাসওয়ার্ড</h2>
+      <p class="muted small">ইউজারনেম অথবা এখানে সেভ করা ইমেইলের সঙ্গে পাসওয়ার্ড দিয়ে লগইন করুন।</p></div></div>
+    ${ownerFields(session.owner)}
+    ${password('current','বর্তমান পাসওয়ার্ড','current-password')}
+    <p class="muted small">পাসওয়ার্ড আগেরটাই রাখতে চাইলে নিচের দুটি ঘর খালি রাখুন। সেভ করলে অন্য ডিভাইসগুলোতে আবার লগইন করতে হবে।</p>
+    ${newPassword(false)}${authError}
+    <div><button class="primary" type="submit">${icon('save')} সেভ করুন</button></div>
   </form>`;
 }
 
@@ -1981,11 +2048,17 @@ async function authenticate(form, values) {
   if (route !== 'login' && values.password !== values.repeat) throw new Error('নতুন পাসওয়ার্ড দুবার একইভাবে লিখুন।');
   delete values.repeat;
   if (values.key) values.key = values.key.trim();
+  values.username = values.username.trim();
+  if (values.email) values.email = values.email.trim();
+  const remember = route==='login' && document.getElementById('rememberOwner').checked;
   session = await api(route,values);
+  rememberOwner(remember ? values.username : '');
   form.reset();
   if (route === 'password') {
+    form.elements.username.value = session.owner.username;
+    form.elements.email.value = session.owner.email;
     clearLocalPush();
-    return notify('পাসওয়ার্ড পরিবর্তন হয়েছে।');
+    return notify('লগইনের তথ্য সেভ হয়েছে।');
   }
   ({site:saved,revision} = await api('admin/site'));
   openCurrentPage();

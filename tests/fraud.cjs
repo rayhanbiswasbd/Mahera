@@ -1,8 +1,7 @@
 // Local only. The PHP fixture intercepts both fraud transports, with no live account.
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
 const path = require('node:path');
-const {runDevices} = require('./mobile.cjs');
+const {runDevices,fillOwner} = require('./mobile.cjs');
 
 async function fraud(page,device,tmp,password) {
   const size = page.viewportSize();
@@ -48,14 +47,9 @@ async function fraud(page,device,tmp,password) {
 
   // A guest deep link must stop at owner authentication.
   await page.goto('/admin/fraud-check');
-  await find('#auth').waitFor();
+  await fillOwner(page,tmp,password);
   assert.equal(await find('#fraudSettings').count(),0);
-  if (await find('#auth [name=key]').count()) {
-    await find('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await find('#auth [name=repeat]').fill(password);
-  }
-  await find('#auth [name=password]').fill(password);
-  await tap('#auth button');
+  await tap('#auth button[type=submit]');
   await find('#fraudPage[data-configured=false]').waitFor();
   await page.goto('/admin');
   await find('#dashboard .dash-grid').waitFor();

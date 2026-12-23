@@ -1,21 +1,15 @@
 'use strict';
 const assert=require('node:assert/strict');
-const fs=require('node:fs');
 const path=require('node:path');
-const {runDevices}=require('./mobile.cjs');
+const {runDevices,fillOwner}=require('./mobile.cjs');
 
 async function backups(page,device,tmp,password) {
   const q=s=>page.locator(s).first();
   const tap=s=>q(s).tap();
   const message=text=>page.locator('#bkStatus').filter({hasText:text}).waitFor();
   await page.goto('/admin/backups');
-  await q('#auth').waitFor();
-  if (await q('#auth [name=key]').count()) {
-    await q('#auth [name=key]').fill(fs.readFileSync(path.join(tmp,'setup-key.txt'),'utf8'));
-    await q('#auth [name=repeat]').fill(password);
-  }
-  await q('#auth [name=password]').fill(password);
-  await tap('#auth button');
+  await fillOwner(page,tmp,password);
+  await tap('#auth button[type=submit]');
   await q('#bkAuto:enabled').waitFor();
   if (!await q('#bkAuto').isChecked()) {
     await tap('#bkAuto');
