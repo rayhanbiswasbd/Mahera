@@ -15,6 +15,7 @@ if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/order'
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/campaigns'
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/meta-pixel'
     && !in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), [
+        '/api/admin/telegram','/api/admin/orders',
         '/api/admin/facebook-ads','/api/admin/facebook-login','/api/admin/ads-sync','/api/admin/ads-controls',
     ],true)
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/admin/fraud')) {
@@ -237,5 +238,32 @@ $fakeConversions = static function (string $pixelId, string $token, array $event
     if (!in_array($token,['simulated-capi-token','retry-capi-token'],true)) throw new RuntimeException('Unexpected token');
     return ['http'=>200, 'body'=>['events_received'=>1]];
 };
+// Only synthetic chats in the guarded disposable server above. Never log a bot token.
+$fakeTelegram = static function (string $token, string $method, array $payload) use ($storage): array {
+    if ($token !== '123456789:abcdefghijklmnopqrstuvwxyz_123456789') {
+        return ['http'=>401,'body'=>['ok'=>false,'description'=>'private-fixture '.$token]];
+    }
+    if ($method === 'getUpdates') {
+        $mode = is_file($storage.'/telegram-mode') ? file_get_contents($storage.'/telegram-mode') : '';
+        $message = ['chat'=>['id'=>123456789,'type'=>'private'],'date'=>time(),'text'=>'/start'];
+        $updates = [['message'=>$message]];
+        if ($mode === 'ambiguous') $updates[] = ['message'=>['chat'=>['id'=>999999999,'type'=>'private']]+$message];
+        if ($mode === 'stale') $updates[0]['message']['date'] -= 610;
+        return ['http'=>200,'body'=>['ok'=>true,'result'=>$updates]];
+    }
+    if ($method !== 'sendMessage') throw new RuntimeException('Unexpected Telegram method');
+    if (preg_match('/MH-[0-9A-F]{12}/', $payload['text'], $match)) {
+        // A second connection must see the order before any outbound request is attempted.
+        $db = new PDO('sqlite:'.$storage.'/mahera.sqlite');
+        $find = $db->prepare('SELECT 1 FROM orders WHERE id=?');
+        $find->execute([$match[0]]);
+        if (!$find->fetchColumn()) throw new RuntimeException('Telegram called before commit');
+    }
+    file_put_contents($storage.'/telegram.ndjson', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)."\n", FILE_APPEND | LOCK_EX);
+    $mode = is_file($storage.'/telegram-mode') ? file_get_contents($storage.'/telegram-mode') : '';
+    if ($mode === 'timeout') throw new RuntimeException('private-fixture '.$token);
+    if ($mode === 'denied') return ['http'=>403,'body'=>['ok'=>false,'description'=>'private-fixture '.$token]];
+    return ['http'=>200,'body'=>['ok'=>true,'result'=>['message_id'=>1,'chat'=>['id'=>(int)$payload['chat_id']]]]];
+};
 require __DIR__.'/ads_graph_fixture.php';
-Mahera\serveApi($fake, $fakeFraud, $fakePush, $fakeAds, $fakeConversions, fixtureAdsGraph($storage));
+Mahera\serveApi($fake, $fakeFraud, $fakePush, $fakeAds, $fakeConversions, fixtureAdsGraph($storage), $fakeTelegram);

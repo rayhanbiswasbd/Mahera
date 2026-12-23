@@ -181,7 +181,7 @@ function saveWebAdvance(PDO $db, array $body): array
     });
 }
 
-function createManualOrder(PDO $db, array $body): array
+function createManualOrder(PDO $db, array $body, bool &$created = false): array
 {
     $request = $body['requestId'] ?? null;
     $revision = $body['revision'] ?? null;
@@ -248,7 +248,7 @@ function createManualOrder(PDO $db, array $body): array
     $request = 'manual-'.$request;
     $fingerprint = hash('sha256', json_encode([$revision, $name, $phone, $address, $zone, $fee, $details, $lines], JSON_FLAGS));
     return writeTransaction($db, function () use ($db, $request, $fingerprint, $revision, $status,
-        $name, $phone, $address, $zone, $fee, $details, $lines) {
+        $name, $phone, $address, $zone, $fee, $details, $lines, &$created) {
         if ($existing = existingOrder($db, $request, $fingerprint)) {
             return $existing + ['due'=>$existing['total'] - $details['advance']];
         }
@@ -297,6 +297,7 @@ function createManualOrder(PDO $db, array $body): array
         $db->prepare('INSERT INTO manual_orders(orderId, details) VALUES (?, ?)')
             ->execute([$id, json_encode($details, JSON_FLAGS)]);
         recordOrderHistory($db,$id,'manual',null,$status);
+        $created = true;
         return compact('id', 'total', 'due');
     });
 }

@@ -45,3 +45,23 @@
   #alertUnread{margin-left:0;font-size:.87rem;padding:3px 6px;min-width:26px}
   .alert-options button{padding-inline:10px}
 }
+
+#telegramPanel{border-left:4px solid #168ac3}
+#telegramTitle svg{margin-right:4px;vertical-align:-.14em}
+#telegramState{display:inline-block;font-size:.83rem;color:var(--muted);font-weight:500;margin-left:6px}
+#telegramState.telegram-on{color:var(--green)}
+#telegramRemove,#telegramPanel .telegram-failed{color:var(--danger)}
+#telegramHint,#telegramSetup{flex-basis:100%}
+#telegramHint:empty{display:none}
+#telegramSetup{border-top:1px solid var(--line);padding-top:14px}
+#telegramSetup form{display:grid;gap:10px}
+#telegramSetup .row,.telegram-fields{align-items:end}
+.telegram-fields{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr) auto;gap:12px}
+#telegramCode{max-width:12rem;letter-spacing:.22em}
+#telegramPrivacy{margin-top:12px;font-weight:500}
+@container alerts (max-width:640px){
+  .telegram-fields{grid-template-columns:minmax(0,1fr)}
+  #telegramCode{max-width:none}
+  #telegramActions button,#telegramConfirm .row>*{flex:1 1 auto}
+  #telegramConfirm label{flex-basis:100%}
+}

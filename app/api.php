@@ -952,7 +952,17 @@ function fraudCheck(PDO $db, string $storage, array $body, callable $send, bool 
     return ['report'=>$report, 'cached'=>false];
 }
 
-function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph): array
+function finishOrderResponse(): void
+{
+    if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
+    elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
+    elseif (PHP_SAPI === 'cli-server') {
+        if (ob_get_level()) ob_flush();
+        flush();
+    }
+}
+
+function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph, callable $telegram): array
 {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
     $method = $_SERVER['REQUEST_METHOD'];
@@ -980,7 +990,7 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         '/api/admin/partial' => ['GET','POST'], '/api/admin/stock-control' => ['GET','POST'],
         '/api/admin/return-analytics' => ['GET'],
         '/api/admin/product-profit' => ['GET'], '/api/admin/backups' => ['GET','POST'],
-        '/api/admin/alerts' => ['GET','POST'],
+        '/api/admin/alerts' => ['GET','POST'], '/api/admin/telegram' => ['GET','POST'],
         '/api/admin/push' => ['POST'], '/api/admin/customer-tools' => ['POST'],
         '/api/admin/reconciliation' => ['POST'],
         '/api/admin/customers' => ['POST'],
@@ -1018,13 +1028,9 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
             } catch (Throwable) {
                 error_log('Mahera purchase tracking unavailable');
             }
-            register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions) {
-                if (function_exists('fastcgi_finish_request')) fastcgi_finish_request();
-                elseif (function_exists('litespeed_finish_request')) litespeed_finish_request();
-                elseif (PHP_SAPI === 'cli-server') {
-                    if (ob_get_level()) ob_flush();
-                    flush();
-                }
+            register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions, $telegram) {
+                finishOrderResponse();
+                notifyTelegramOrder($db,$storage,$receipt['id'],$telegram);
                 try {
                     notifyWebOrder($db, $storage, $push);
                 } catch (Throwable) {
@@ -1114,8 +1120,21 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         session_write_close();
         return steadfastPoll($db, $storage, $send);
     }
+    if ($path === '/api/admin/orders') {
+        $created = false;
+        $receipt = createManualOrder($db,requestBody(),$created);
+        if ($created) {
+            session_write_close();
+            ignore_user_abort(true);
+            register_shutdown_function(static function () use ($db,$storage,$receipt,$telegram) {
+                finishOrderResponse();
+                notifyTelegramOrder($db,$storage,$receipt['id'],$telegram);
+            });
+        }
+        return $receipt;
+    }
     return match ($path) {
-        '/api/admin/orders' => createManualOrder($db, requestBody()),
+        '/api/admin/telegram' => telegramSettings($db,$storage,$method==='GET' ? null : requestBody(),$telegram),
         '/api/admin/advance' => saveWebAdvance($db, requestBody()),
         '/api/admin/order-history' => orderHistory($db,requestBody()),
         '/api/admin/review' => reviewOrders($db, requestBody()),
@@ -1171,6 +1190,7 @@ require_once __DIR__ . '/return_analytics.php';
 require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/reconciliation.php';
 require_once __DIR__ . '/push.php';
+require_once __DIR__ . '/telegram.php';
 require_once __DIR__ . '/insights.php';
 require_once __DIR__ . '/alerts.php';
 require_once __DIR__ . '/coupons.php';
@@ -1180,13 +1200,14 @@ if (defined('MAHERA_RENDER')) {
     return;
 }
 
-function serveApi(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, ?callable $graph=null): void
+function serveApi(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, ?callable $graph=null, ?callable $telegram=null): void
 {
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
     try {
-        $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions, $graph ?? __NAMESPACE__ . '\\adsGraph'), JSON_FLAGS);
-        if (PHP_SAPI === 'cli-server' && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) === '/api/order'
+        $json = json_encode(dispatch($send, $lookup, $push, $ads, $conversions, $graph ?? __NAMESPACE__ . '\\adsGraph',
+            $telegram ?? __NAMESPACE__ . '\\telegramHttp'), JSON_FLAGS);
+        if (PHP_SAPI === 'cli-server' && in_array(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH),['/api/order','/api/admin/orders'],true)
             && !ini_get('zlib.output_compression')) {
             header('Content-Length: '.strlen($json));
         }

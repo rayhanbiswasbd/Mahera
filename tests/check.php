@@ -688,6 +688,7 @@ function exercise(string $base, string $temp): void
     exercisePartial($guest,$admin,$temp);
     exerciseReturnAnalytics($guest,$admin,$temp);
     exercisePush($guest,$admin,$other,$temp,$password);
+    exerciseTelegram($guest,$admin,$temp);
     $hidden['site']['showReviews'] = $hidden['site']['showHero'] = false;
     $hidden['site']['showContact'] = $hidden['site']['showFloating'] = false;
     $admin('/api/admin/site', $hidden);
@@ -736,12 +737,14 @@ require_once __DIR__.'/alerts.php';
 require_once __DIR__.'/customer_tools.php';
 require_once __DIR__.'/reconciliation.php';
 require_once __DIR__.'/push.php';
+require_once __DIR__.'/telegram.php';
 require_once __DIR__.'/staff.php';
 require_once __DIR__.'/coupons.php';
 require_once __DIR__.'/returns.php';
 require_once __DIR__.'/tracking.php';
 $root = dirname(__DIR__);
 foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/index.php', 'tests/check.php', 'tests/courier-router.php',
+    'app/telegram.php','tests/telegram.php',
     'app/stock_control.php','tests/stock_control.php',
     'app/ads_login.php','app/ads_controls.php','app/ads_sync.php','tools/sync-ads.php',
     'tests/ads_controls.php','tests/ads_sync.php','tests/ads_login.php','tests/ads_graph_fixture.php',
