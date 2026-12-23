@@ -192,7 +192,7 @@ function sendWebPush(array $requests): array
     }
 }
 
-function notifyWebOrder(PDO $db,string $storage,callable $send): void
+function notifyOrderDevices(PDO $db,string $storage,callable $send): void
 {
     if (!orderTableExists($db,'push_devices')) return;
     $devices=$db->query('SELECT id,endpoint FROM push_devices WHERE version=(SELECT authVersion FROM settings) LIMIT 6')->fetchAll();

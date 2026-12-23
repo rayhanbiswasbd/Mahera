@@ -962,6 +962,22 @@ function finishOrderResponse(): void
     }
 }
 
+// Both entry points call this only after the first successful commit.
+// The browser wake-up is independent of Telegram setup, timeouts and failures.
+function sendOrderNotifications(PDO $db, string $storage, string $id, callable $push, callable $telegram): void
+{
+    try {
+        notifyOrderDevices($db,$storage,$push);
+    } catch (Throwable) {
+        error_log('Mahera web push unavailable');
+    }
+    try {
+        notifyTelegramOrder($db,$storage,$id,$telegram);
+    } catch (Throwable) {
+        error_log('Mahera Telegram unavailable');
+    }
+}
+
 function dispatch(callable $send, callable $lookup, callable $push, callable $ads, callable $conversions, callable $graph, callable $telegram): array
 {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
@@ -1030,12 +1046,7 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
             }
             register_shutdown_function(static function () use ($db, $storage, $createdPhone, $send, $lookup, $receipt, $push, $purchase, $conversions, $telegram) {
                 finishOrderResponse();
-                notifyTelegramOrder($db,$storage,$receipt['id'],$telegram);
-                try {
-                    notifyWebOrder($db, $storage, $push);
-                } catch (Throwable) {
-                    error_log('Mahera web push unavailable');
-                }
+                sendOrderNotifications($db,$storage,$receipt['id'],$push,$telegram);
                 try {
                     checkWebOrder($db, $storage, $createdPhone, $send, $lookup, $receipt['id']);
                 } catch (Throwable) {
@@ -1126,9 +1137,9 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         if ($created) {
             session_write_close();
             ignore_user_abort(true);
-            register_shutdown_function(static function () use ($db,$storage,$receipt,$telegram) {
+            register_shutdown_function(static function () use ($db,$storage,$receipt,$push,$telegram) {
                 finishOrderResponse();
-                notifyTelegramOrder($db,$storage,$receipt['id'],$telegram);
+                sendOrderNotifications($db,$storage,$receipt['id'],$push,$telegram);
             });
         }
         return $receipt;

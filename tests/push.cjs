@@ -25,11 +25,22 @@ async function worker() {
   assert.equal(receipts.length,1);
   assert.ok(receipts[0].shown && receipts[0].open===0 && receipts[0].at>0);
   assert.deepEqual(Object.keys(receipts[0]).sort(),['at','open','shown']);
-  assert.ok(shown[0][1].body.includes('ওয়েব অর্ডার') && !JSON.stringify(shown).includes('PRIVATE'));
-  self.clients.matchAll=async()=>['/admin.html','/admin/orders','/admin-fake','/'].map(path=>({url:self.location.origin+path}));
+  assert.ok(shown[0][0].includes('নতুন অর্ডার') && !shown[0][1].body.includes('ওয়েব'));
+  assert.ok(!JSON.stringify(shown).includes('PRIVATE'));
+  const messages=[];
+  self.clients.matchAll=async()=>['/admin','/admin.html','/admin/orders','/admin-fake','/'].map(path=>({
+    url:self.location.origin+path,
+    postMessage:message=>{
+      if (path==='/admin.html') throw new Error('tab closed');
+      messages.push([path,JSON.stringify(message)]);
+    }
+  }));
   events.push({waitUntil});
   await pending;
-  assert.equal(receipts[1].open,2);
+  assert.equal(receipts[1].open,3);
+  const wake = JSON.stringify({type:'mahera-order-push'});
+  assert.deepEqual(messages,[['/admin',wake],['/admin/orders',wake]]);
+  assert.equal(shown.length,2,'One OS notification per push regardless of tab count');
   self.registration.showNotification=async()=>{throw new Error('Permission off');};
   events.push({waitUntil});
   await assert.rejects(pending,/Permission off/);
@@ -86,9 +97,9 @@ async function push(page,device,tmp,password) {
     }};
     Object.defineProperty(window,'Notification',{value:api,configurable:true});
     Object.defineProperty(window,'PushManager',{value:function(){},configurable:true});
-    Object.defineProperty(navigator,'serviceWorker',{value:{
+    Object.defineProperty(navigator,'serviceWorker',{value:Object.assign(new EventTarget(),{
       getRegistration:async()=>reg, register:async()=>reg
-    },configurable:true});
+    }),configurable:true});
   });
   await page.goto('/admin/notifications');
   await fillOwner(page,tmp,password);
@@ -111,6 +122,35 @@ async function push(page,device,tmp,password) {
   await page.reload();
   await find(on).waitFor();
   await shots('on');
+  // The router captures the server send without contacting a push provider. Deliver
+  // the worker's generic event to the open page before its 30-second fallback poll.
+  await find('#alertUnread').filter({hasNotText:'…'}).waitFor();
+  const catalog=await (await page.request.get('/api/site')).json();
+  const product=catalog.site.products[0],variant=product.variants[0];
+  const data={requestId:require('node:crypto').randomBytes(16).toString('hex'),
+    revision:catalog.revision,slug:product.slug,variant:0,quantity:1,
+    size:variant.needsSize ? product.sizes[0] : '',zone:'inside',
+    total:variant.price+catalog.site.insideFee,name:'Sample',phone:'01700000937',address:'Test only'};
+  const order=await page.request.post('/api/order',{data});
+  assert.ok(order.ok());
+  const receipt=await order.json();
+  const repeated=await page.request.post('/api/order',{data});
+  assert.deepEqual(await repeated.json(),receipt);
+  assert.equal(fs.readFileSync(path.join(tmp,'push-results'),'utf8').trim().split(/\r?\n/).length,device==='Pixel 7'?2:1);
+  await page.evaluate(async()=>{
+    const cache=await caches.open('mahera-push-status');
+    await cache.put('/admin/last-push',new Response(JSON.stringify({at:Date.now(),open:1,shown:true})));
+    // A burst while refresh is pending must not lose the latest order.
+    for (let i=0;i<2;i++) navigator.serviceWorker.dispatchEvent(new MessageEvent('message',{
+      origin:location.origin,data:{type:'mahera-order-push'}
+    }));
+  });
+  await find('#alertList .alert-item').filter({hasText:receipt.id}).waitFor({timeout:5000});
+  await find('#pushReceipt').filter({hasText:'সর্বশেষ পুশ'}).waitFor({timeout:5000});
+  assert.equal(await find('#alertList .alert-item').filter({hasText:receipt.id}).count(),1);
+  assert.equal(await find('#alertUnread').textContent(),await find('#alertBell [data-alert-count]').textContent());
+  await shots('received');
+  console.log('PASS one automatic push on checkout and replay, worker wakes bell, inbox and diagnostic before poll');
   await find('#pushToggle').tap();
   await find(off).waitFor();
   assert.equal(await page.evaluate(()=>sessionStorage.getItem('subscribed')),null);

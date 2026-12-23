@@ -1,11 +1,15 @@
 'use strict';
 
+function adminPage(address) {
+  const url = new URL(address);
+  return url.origin===self.location.origin && /^\/admin(?:\/|\.html$|$)/.test(url.pathname);
+}
+
 // No private documents or API responses are persisted for offline use.
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.mode !== 'navigate' || req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== self.location.origin || !/^\/admin(?:\/|\.html$|$)/.test(url.pathname)) return;
+  if (!adminPage(req.url)) return;
   event.respondWith(fetch(req).catch(()=>new Response(
     `<!doctype html><html lang="bn"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Mahera Admin</title><main><h1>ইন্টারনেট সংযোগ নেই</h1>
@@ -21,17 +25,23 @@ self.addEventListener('push',event=>{
     let shown=false;
     try {
       await self.registration.showNotification('Mahera · নতুন অর্ডার',{
-        body:'নতুন ওয়েব অর্ডার এসেছে। অর্ডার দেখতে অ্যাডমিন প্যানেল খুলুন।',
+        body:'অর্ডার দেখতে অ্যাডমিন প্যানেল খুলুন।',
         icon:'/assets/admin-192.png',tag:'mahera-order',renotify:true
       });
       shown=true;
     } finally {
+      const admins=(await windows)?.filter(client=>adminPage(client.url));
       // One local diagnostic, overwritten on the next push. Never cache a page or API response.
       try {
-        const open=(await windows)?.filter(client=>/^\/admin(?:\/|\.html$|$)/.test(new URL(client.url).pathname)).length ?? null;
+        const open=admins?.length ?? null;
         const cache=await self.caches.open('mahera-push-status');
         await cache.put('/admin/last-push',new Response(JSON.stringify({at,open,shown})));
       } catch { /* Private mode may not permit storage. */ }
+      // Send only a wake-up. Each signed-in admin tab fetches its own fresh summary.
+      for (const client of admins || []) {
+        try { client.postMessage({type:'mahera-order-push'}); }
+        catch { /* The tab may already have closed. */ }
+      }
     }
   })());
 });

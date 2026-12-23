@@ -68,7 +68,7 @@ async function showOrderAlert(state) {
   }
 }
 
-function updateAlerts(state,data) {
+function updateAlerts(state,data,fromPush=false) {
   const previous = state.summary;
   state.summary = {latest:data.latest,unread:data.unread};
   updateBell(data.unread);
@@ -81,7 +81,7 @@ function updateAlerts(state,data) {
       alertSetting(state,'chime',data.latest);
       alertChime(state.audio);
     }
-    if (state.desktop && !state.push && !pushDeviceId() && Number(alertSetting(state,'shown'))<data.latest) {
+    if (!fromPush && state.desktop && !state.push && !pushDeviceId() && Number(alertSetting(state,'shown'))<data.latest) {
       await showOrderAlert(state);
       alertSetting(state,'shown',data.latest);
     }
@@ -90,20 +90,41 @@ function updateAlerts(state,data) {
   work.catch(()=>{ if (alertState===state && !document.hidden) notify('ব্রাউজারের নোটিফিকেশন সেটিংস দেখুন।',true); });
 }
 
-async function pollAlerts() {
+async function pollAlerts(fromPush=false) {
   const state = alertState;
-  if (!state || state.polling || (document.hidden && !state.desktop && !state.audio)) return;
+  if (!state || (document.hidden && !state.desktop && !state.audio)) return;
+  if (state.polling) {
+    if (fromPush) state.pushPending=true;
+    return;
+  }
   const previous = state.summary;
   state.polling = true;
   try {
     const data = await api('admin/alerts?summary=1',undefined,true);
-    if (state!==alertState || state.summary!==previous) return;
-    updateAlerts(state,data);
+    if (state!==alertState) return;
+    if (state.summary!==previous) {
+      if (fromPush) state.pushPending=true;
+      return;
+    }
+    updateAlerts(state,data,fromPush);
     if (!document.hidden) state.page?.refreshTelegram();
-    if (previous && (previous.latest!==data.latest || previous.unread!==data.unread)) state.page?.changed();
+    if (previous ? previous.latest!==data.latest || previous.unread!==data.unread : fromPush) {
+      state.page?.changed();
+    }
   } catch { /* A later poll can retry without touching a draft or extending login. */ }
-  finally { state.polling = false; }
+  finally {
+    state.polling = false;
+    if (state===alertState && state.pushPending) {
+      state.pushPending=false;
+      pollAlerts(true);
+    }
+  }
 }
+navigator.serviceWorker?.addEventListener?.('message',event=>{
+  if (!alertState || event.origin!==location.origin || event.data?.type!=='mahera-order-push') return;
+  alertState.page?.refreshReceipt();
+  pollAlerts(true);
+});
 setInterval(pollAlerts,30000);
 document.addEventListener('visibilitychange',()=>{ if (!document.hidden) pollAlerts(); });
 
@@ -272,7 +293,7 @@ function mountAlerts(container) {
   if (!state) return;
   const find = s => container.querySelector(s);
   const supported = window.isSecureContext && 'Notification' in window;
-  let current, loading = false;
+  let current, loading = false, refreshPending = false;
   container.innerHTML = `
     <section class="box alert-options">
       <div class="grow"><h2>নতুন অর্ডারের খবর</h2>
@@ -410,12 +431,18 @@ function mountAlerts(container) {
     } finally {
       loading = false;
       container.setAttribute('aria-busy','false');
+      if (refreshPending && state===alertState && container.isConnected) {
+        refreshPending=false;
+        state.page?.changed();
+      }
     }
   }
 
   const refreshTelegram = mountTelegram(find('#telegramPanel'),state);
-  state.page = {refreshTelegram,changed() {
-    if (!container.isConnected || loading) return;
+  const refreshReceipt = mountPush(find('#pushPanel'),state,preferences);
+  state.page = {refreshTelegram,refreshReceipt,changed() {
+    if (!container.isConnected) return;
+    if (loading) { refreshPending=true; return; }
     if (current?.page===1 && !find('#alertList').contains(document.activeElement)) load(1,null,true);
     else find('#alertChanged').hidden = false;
   }};
@@ -424,13 +451,12 @@ function mountAlerts(container) {
     if (!button || state!==alertState) return;
     if (button.id==='alertSound') toggleSound();
     if (button.id==='alertDesktop') toggleDesktop();
-    if (button.id==='alertRefresh' || button.id==='alertChanged') { load(); refreshTelegram(); }
+    if (button.id==='alertRefresh' || button.id==='alertChanged') { load(); refreshTelegram(); refreshReceipt(); }
     if (button.id==='alertReadAll') load(current.page,{through:current.latest});
     if (button.dataset.alertSeen) load(current.page,{id:button.dataset.alertSeen});
     if (button.id==='alertNext') load(current.page+1);
     if (button.id==='alertPrevious') load(current.page-1);
   });
   preferences();
-  mountPush(find('#pushPanel'),state,preferences);
   load();
 }

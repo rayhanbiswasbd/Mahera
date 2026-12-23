@@ -56,10 +56,23 @@ function exerciseTelegram(Closure $guest, Closure $admin, string $temp): void
         && !str_contains(json_encode([$state,$admin($path),$guest('/api/site'),$guest('/admin')]),$token),
         'Only verified and encrypted credentials, masked owner state, no exposed token');
 
+    // exercisePush leaves one subscribed mock device. A second request to this single-worker
+    // fixture waits for post-response hooks before we inspect the exact transport sequence.
+    $trace = $temp.'/notification-trace';
+    $submit = static function (string $route, array $data, array $expected, int $http=200) use ($trace,$admin,$guest,$path): array {
+        file_put_contents($trace,'');
+        $client = $route==='/api/order' ? $guest : $admin;
+        $response = $client($route,$data,$http);
+        $admin($path);
+        check(file($trace,FILE_IGNORE_NEW_LINES)===$expected,
+            $route.' HTTP '.$http.' expected notification attempts '.json_encode($expected));
+        return $response;
+    };
+    $both = ['push:201','telegram'];
     $cart = $order();
-    $guest('/api/order',['total'=>1]+$cart,409);
-    $receipt = $guest('/api/order',$cart);
-    check($receipt===$guest('/api/order',$cart) && array_keys($receipt)===['id','total'],'Unchanged idempotent web receipt');
+    $submit('/api/order',['total'=>1]+$cart,[],409);
+    $receipt = $submit('/api/order',$cart,$both);
+    check($receipt===$submit('/api/order',$cart,[]) && array_keys($receipt)===['id','total'],'Unchanged idempotent web receipt');
     $state = $admin($path);
     check(count($calls())===2 && $state['last']==='sent' && $state['lastAt'],'One send for the accepted web order only');
     $sent = $calls()[1];
@@ -84,9 +97,9 @@ function exerciseTelegram(Closure $guest, Closure $admin, string $temp): void
         ],
         'fee'=>70,'discount'=>100,'advance'=>200,'note'=>'private-fixture-note','transactionId'=>'private-fixture-id',
     ];
-    $created = $admin('/api/admin/orders',$manual);
-    check($admin('/api/admin/orders',$manual)===$created,'Stable manual receipt');
-    $admin($path);
+    $submit('/api/admin/orders',['items'=>[]]+$manual,[],422);
+    $created = $submit('/api/admin/orders',$manual,$both);
+    check($submit('/api/admin/orders',$manual,[])===$created,'Stable manual receipt');
     check(count($calls())===3,'Manual order replay must not resend');
     $text = $calls()[2]['text'];
     check(str_contains($text,$created['id']) && str_contains($text,'৳'.$created['total'].'.00')
@@ -95,7 +108,7 @@ function exerciseTelegram(Closure $guest, Closure $admin, string $temp): void
         && !str_contains($text,'private-fixture'),'Both manual items and final bill, without private notes or payment details');
 
     $pause = $admin($path,['action'=>'disable']);
-    $guest('/api/order',$order());
+    $submit('/api/order',$order(),['push:201']);
     check($pause['configured'] && !$pause['enabled'] && !$admin($path)['enabled'] && count($calls())===3,
         'Pause prevents sending and keeps settings');
     check($admin($path,['action'=>'enable'])['enabled'],'Resume with stored bot');
@@ -105,36 +118,57 @@ function exerciseTelegram(Closure $guest, Closure $admin, string $temp): void
         'Never expose upstream errors or bot tokens');
     file_put_contents($temp.'/telegram-mode','timeout');
     $failed = $order();
-    $ok = $guest('/api/order',$failed);
-    check($ok===$guest('/api/order',$failed) && $admin($path)['last']==='failed' && count($calls())===5,
+    $ok = $submit('/api/order',$failed,$both);
+    check($ok===$submit('/api/order',$failed,[]) && $admin($path)['last']==='failed' && count($calls())===5,
         'Telegram timeout does not roll back, retry or corrupt a customer receipt');
     file_put_contents($temp.'/telegram-mode','');
     $test = $admin($path,['action'=>'test']);
     check(count($calls())===6 && !str_contains($calls()[5]['text'],'01700000987') && $test['last']==='failed' && $test['lastAt']!==null,
         'A customer-free test does not overwrite the last order result');
+    $newManual = static fn()=>['requestId'=>bin2hex(random_bytes(16)),'transactionId'=>bin2hex(random_bytes(8))]+$manual;
+    file_put_contents($temp.'/telegram-mode','timeout');
+    $failedManual = $newManual();
+    $ok = $submit('/api/admin/orders',$failedManual,$both);
+    check($ok===$submit('/api/admin/orders',$failedManual,[]) && $admin($path)['last']==='failed',
+        'Telegram outage still allows push and the original manual receipt');
+    file_put_contents($temp.'/telegram-mode','');
+    file_put_contents($temp.'/push-throw','1');
+    try {
+        foreach (['/api/order'=>$order(),'/api/admin/orders'=>$newManual()] as $route=>$data) {
+            $ok = $submit($route,$data,['push:throw','telegram']);
+            $messages = $calls();
+            check($ok===$submit($route,$data,[]) && $admin($path)['last']==='sent'
+                && str_contains(end($messages)['text'],$ok['id']),
+                'A failed push cannot block Telegram or change the receipt for '.$route);
+        }
+    } finally {
+        unlink($temp.'/push-throw');
+        unlink($trace);
+    }
     $admin($path,['action'=>'disconnect'],403,false);
     $off = $admin($path,['action'=>'disconnect']);
     check(!$off['configured'] && !$off['enabled'],'Disconnect forgets active destination');
+    $groupIndex = count($calls());
     $admin($path,['chatId'=>'-1001234567890']+$prepare);
-    $group = $calls()[6];
+    $group = $calls()[$groupIndex];
     check((string)$group['chat_id']==='-1001234567890','Explicit group chat also requires a code');
     $admin($path,$verify($codeFrom($group)));
     $admin($path,['action'=>'disconnect']);
     $guest('/api/order',$order());
-    check(!$admin($path)['configured'] && count($calls())===7
+    check(!$admin($path)['configured'] && count($calls())===$groupIndex+1
         && !str_contains(file_get_contents($temp.'/stderr.log'),$token),'No further delivery and no token leaked to server logs');
     foreach (['ambiguous','stale'] as $mode) {
         file_put_contents($temp.'/telegram-mode',$mode);
         $admin($path,$prepare,422);
     }
-    check(count($calls())===7,'Ambiguous or stale private /start must never pick a destination');
+    check(count($calls())===$groupIndex+1,'Ambiguous or stale private /start must never pick a destination');
     file_put_contents($temp.'/telegram-mode','');
     $admin($path,$prepare);
-    $pending = $codeFrom($calls()[7]);
+    $pending = $codeFrom($calls()[$groupIndex+1]);
     $admin($path,['action'=>'cancel']);
     $admin($path,$verify($pending),409);
     $admin($path,$prepare);
-    $pending = $codeFrom($calls()[8]);
+    $pending = $codeFrom($calls()[$groupIndex+2]);
     for ($i=1;$i<=5;$i++) $admin($path,$verify('000000'),$i===5 ? 409 : 422);
     $admin($path,$verify($pending),409);
     check(!$admin($path)['configured'],'Cancelled and exhausted verification challenges cannot be used');

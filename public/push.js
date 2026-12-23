@@ -18,7 +18,7 @@ function mountPush(panel,state,preferences) {
   panel.innerHTML = `
     <div class="grow">
       <h2>পুশ নোটিফিকেশন <span id="pushCount"></span></h2>
-      <p class="muted">অ্যাডমিন বন্ধ থাকলেও নতুন ওয়েব অর্ডারের খবর পাবেন। ক্রেতার তথ্য দেখানো হবে না।</p>
+      <p class="muted">নতুন ওয়েব ও ম্যানুয়াল অর্ডারে স্বয়ংক্রিয় পুশ পাবেন। অ্যাডমিন বন্ধ থাকলেও পুশ আসবে। ক্রেতার তথ্য দেখানো হবে না।</p>
     </div>
     <div class="row">
       <button type="button" id="pushToggle" disabled>পুশ চালু করুন</button>
@@ -135,8 +135,14 @@ function mountPush(panel,state,preferences) {
         const device = pushDeviceId();
         const result = await send(action,subscription ? {endpoint:subscription.endpoint} : {device});
         if (!active()) return;
-        if (result.enabled && supported && registration?.active && !subscription && Notification.permission==='granted') {
+        if (result.enabled && supported && !result.publicKey) {
+          message='সার্ভারের পুশ কী পাওয়া যায়নি। ব্যাকআপ ও সার্ভারের সেটিংস যাচাই করুন।';
+        } else if (result.enabled && supported && !registration?.active) {
+          message='পুশ সেবা চালু হয়নি। পেজ রিফ্রেশ করে আবার চেষ্টা করুন।';
+        } else if (result.enabled && supported && !subscription && Notification.permission==='granted') {
           message='ব্রাউজারের সংযোগ আর নেই। এই ডিভাইসে পুশ বন্ধ করে আবার চালু করুন।';
+        } else if (result.enabled && supported && Notification.permission!=='granted') {
+          message='ব্রাউজারে নোটিফিকেশনের অনুমতি নেই। সেটিংসে অনুমতি দিয়ে আবার পুশ চালু করুন।';
         }
         remember(result);
       } else {
@@ -159,4 +165,5 @@ function mountPush(panel,state,preferences) {
   toggle.onclick=()=>change(current?.enabled?'disable':'enable');
   clear.onclick=()=>{ if (confirm('সব ডিভাইসে পুশ নোটিফিকেশন বন্ধ করবেন?')) change('clear'); };
   change('status');
+  return refreshReceipt;
 }

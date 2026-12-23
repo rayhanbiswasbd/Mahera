@@ -165,6 +165,14 @@ $fakePush = static function (array $requests) use ($storage): array {
         }
         $codes[$id]=str_ends_with($request['endpoint'],'/expired') ? 410 : 201;
     }
+    $trace = $storage.'/notification-trace';
+    if (is_file($trace)) {
+        if (is_file($storage.'/push-throw')) {
+            file_put_contents($trace,"push:throw\n",FILE_APPEND|LOCK_EX);
+            throw new RuntimeException('Simulated push transport failure');
+        }
+        file_put_contents($trace,'push:'.implode(',',$codes)."\n",FILE_APPEND|LOCK_EX);
+    }
     file_put_contents($storage.'/push-results',implode(',',array_values($codes))."\n",FILE_APPEND|LOCK_EX);
     return $codes;
 };
@@ -261,6 +269,8 @@ $fakeTelegram = static function (string $token, string $method, array $payload) 
     }
     file_put_contents($storage.'/telegram.ndjson', json_encode($payload, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)."\n", FILE_APPEND | LOCK_EX);
     $mode = is_file($storage.'/telegram-mode') ? file_get_contents($storage.'/telegram-mode') : '';
+    $trace = $storage.'/notification-trace';
+    if (is_file($trace)) file_put_contents($trace,"telegram\n",FILE_APPEND|LOCK_EX);
     if ($mode === 'timeout') throw new RuntimeException('private-fixture '.$token);
     if ($mode === 'denied') return ['http'=>403,'body'=>['ok'=>false,'description'=>'private-fixture '.$token]];
     return ['http'=>200,'body'=>['ok'=>true,'result'=>['message_id'=>1,'chat'=>['id'=>(int)$payload['chat_id']]]]];
