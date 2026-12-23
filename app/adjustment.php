@@ -150,6 +150,10 @@ function orderMovements(array $order, array $returns): \Generator
             yield [$line,$day,2,-$line['quantity'],$delivered?'cost':'loss',$key,0];
         }
     }
+    // Rejected units that reached the shop damaged leave stock as a loss.
+    foreach ($order['partialLosses'] ?? [] as $line) {
+        yield [$line,$day,2,-$line['quantity'],'loss',null,0];
+    }
     foreach ($returns as $case) {
         foreach ($case['items'] as $i=>$item) {
             $index = $item['index'];

@@ -63,6 +63,10 @@ function pickSet(site, product, ui) {
       <a class="btn pd-top-button" href="#order">${icon('bag')}${esc(d.galleryButton)}</a>
       ${ask ? `<a class="pd-ask" href="${esc(wa(site))}" target="_blank" rel="noopener noreferrer"
         aria-label="হোয়াটসঅ্যাপে পণ্য সম্পর্কে জিজ্ঞেস করুন">${icon('whatsapp')}</a>` : ''}
+    </div>
+    <div id="pd-saved-actions">
+      <button type="button" id="pd-add-cart">${icon('cart')}কার্টে রাখুন</button>
+      <button type="button" id="pd-wish" aria-pressed="false">${icon('heart')}পছন্দে রাখুন</button>
     </div>` : ''}
     ${site.showGallery && d.note ? `<p class="pd-note">${esc(d.note)}</p>` : ''}
   </div>`;
@@ -422,41 +426,6 @@ function purchaseOptIn(option) {
   return meta;
 }
 
-// Only load Meta after the successful checkout has removed all customer fields.
-function trackPurchase(optIn, result, slug, quantity) {
-  const event = result.metaPurchase;
-  if (!optIn || event?.pixelId !== optIn.pixelId || typeof event.eventId !== 'string' ||
-      !/^[a-f0-9]{32}$/.test(event.eventId)) return;
-  // The SDK sees the current URL. Keep a valid ad click but no other
-  // query parameters or arbitrary fragments from the checkout link.
-  const click = new URLSearchParams(location.search).get('fbclid');
-  const url = location.pathname + (click && /^[A-Za-z0-9_-]{1,500}$/.test(click) ? '?fbclid='+click : '')
-    + (location.hash==='#order' ? '#order' : '');
-  if (location.search || location.hash) history.replaceState(history.state, '', url);
-  if (!window.fbq) {
-    const queue = function () {
-      if (queue.callMethod) queue.callMethod.apply(queue, arguments);
-      else queue.queue.push(arguments);
-    };
-    queue.push = queue;
-    queue.loaded = true;
-    queue.version = '2.0';
-    queue.queue = [];
-    window.fbq = queue;
-    if (!window._fbq) window._fbq = queue;
-    const script = document.createElement('script');
-    script.async = true;
-    script.src = 'https://connect.facebook.net/en_US/fbevents.js';
-    document.head.append(script);
-  }
-  const fbq = window.fbq;
-  fbq('set', 'autoConfig', false, event.pixelId);
-  fbq('init', event.pixelId);
-  fbq('trackSingle', event.pixelId, 'Purchase', {
-    currency: 'BDT', value: result.total, content_type: 'product', content_ids: [slug], num_items: quantity
-  }, {eventID: event.eventId});
-}
-
 export function initDetail(site, product, revision, ui) {
   document.querySelectorAll('.pd-gallery').forEach(box => initGallery(box, site.slides));
   const form = document.getElementById('pd-form');
@@ -497,7 +466,10 @@ export function initDetail(site, product, revision, ui) {
     ui.shopping.save(variant, size || '', quantity);
   }
   document.addEventListener('click', event => {
-    if (!event.defaultPrevented && event.target.closest('a[href="#order"]')) remember();
+    if (!event.defaultPrevented && event.target.closest('a[href="#order"]')) {
+      remember();
+      startCheckout();
+    }
   });
 
   options.addEventListener('click', event => {
@@ -540,6 +512,7 @@ export function initDetail(site, product, revision, ui) {
     get('discount').hidden = !discount;
     get('saving').textContent = '−' + money(discount);
     get('total').textContent = money(total);
+    document.dispatchEvent(new CustomEvent('pd-selection',{detail:{slug:product.slug,variant,size:size || '',quantity}}));
     return {variant, zone, quantity, total, ...(applied ? {coupon:applied.code} : {})};
   }
 
@@ -618,6 +591,43 @@ export function initDetail(site, product, revision, ui) {
     } else update();
     remember();
   }
+  const saveActions = picker.querySelector('#pd-saved-actions');
+  const currentVariant = () => Number(fields.namedItem('variant').value);
+  const savedMessage = picker.querySelector('.saved-note');
+  saveActions.querySelector('#pd-add-cart').onclick = () => {
+    if (pending || !form.isConnected) return;
+    const variant = currentVariant();
+    const size = product.variants[variant].needsSize ? form.querySelector('input[name="size"]:checked')?.value : '';
+    if (size==null) {
+      savedMessage.textContent = 'কার্টে রাখার আগে সাইজ বেছে নিন।';
+      sizeButtons.find(button=>!button.disabled)?.focus();
+      return;
+    }
+    if (!window.maheraStockBlocked?.()) ui.saved.add(variant,size,quantity);
+  };
+  saveActions.querySelector('#pd-wish').onclick = () => ui.saved.toggle(currentVariant());
+
+  let initiated = false;
+  function startCheckout() {
+    if (initiated || !form.isConnected || !ui.pixel?.allowed || window.maheraStockBlocked?.()) return;
+    initiated = true;
+    ui.pixel.track('InitiateCheckout',ui.productEvent(product,currentVariant(),quantity));
+  }
+  ui.shopping.restore = line => {
+    if (pending || !form.isConnected) return;
+    variants[line.variant].checked = true;
+    for (const input of sizes) input.checked = input.value===line.size;
+    quantity = line.quantity;
+    updateChoice();
+    if (window.maheraStockBlocked?.()) return;
+    location.hash = 'order';
+    document.querySelector('#order').focus();
+    startCheckout();
+  };
+  form.addEventListener('input',startCheckout);
+  form.addEventListener('click',event=>{
+    if (event.target.closest('#pd-minus,#pd-plus,.pd-submit')) startCheckout();
+  });
   get('minus').addEventListener('click', () => { quantity = Math.max(1, quantity - 1); updateChoice(); });
   get('plus').addEventListener('click', () => { quantity = Math.min(20, quantity + 1); updateChoice(); });
   form.addEventListener('change', event => {
@@ -628,9 +638,13 @@ export function initDetail(site, product, revision, ui) {
     error.hidden = true;
   });
   update();
+  if (location.hash==='#order') startCheckout();
   form.noValidate = true;
   form.addEventListener('submit', async event => {
+    if (event.defaultPrevented) return;
     event.preventDefault();
+    if (window.maheraStockBlocked?.()) return;
+    startCheckout();
     if (!form.isConnected || pending || quote) return;
     if (!applied && coupon.value.trim()) {
       await applyCoupon();
@@ -658,7 +672,7 @@ export function initDetail(site, product, revision, ui) {
     const metaPurchase = purchaseOptIn(consent);
     if (consent) consent.input.disabled = true;
     pending = true;
-    options.inert = true;
+    options.inert = saveActions.inert = true;
     error.hidden = true;
     submit.disabled = true;
     submit.setAttribute('aria-busy', 'true');
@@ -701,10 +715,12 @@ export function initDetail(site, product, revision, ui) {
         picker.querySelectorAll('.pd-choices, .pd-note, .pd-cost').forEach(node => node.remove());
         picker.querySelector('.pd-top-button').textContent = t.success;
         ui.shopping.complete(result.id);
+        ui.saved.bought(selection,body.size);
+        saveActions.remove();
         form.replaceWith(receipt);
         receipt.focus();
         try {
-          trackPurchase(metaPurchase, result, product.slug, selection.quantity);
+          ui.pixel?.purchase(metaPurchase, result, product.slug, selection.quantity);
         } catch {
           // Blocking the pixel must never turn a confirmed order into a failed checkout.
         }
@@ -718,7 +734,7 @@ export function initDetail(site, product, revision, ui) {
       clearTimeout(timeout);
       if (form.isConnected) {
         pending = false;
-        options.inert = false;
+        options.inert = saveActions.inert = false;
         form.querySelectorAll('fieldset').forEach(group => { group.disabled = false; });
         if (consent) consent.input.disabled = false;
         submit.disabled = false;

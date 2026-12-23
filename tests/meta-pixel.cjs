@@ -174,6 +174,114 @@ async function metaPixel(page,device,tmp,password) {
   assert(!JSON.stringify(event).includes(body.phone));
   for(const [name,value] of Object.entries(purchase)) assert.deepEqual(event.custom_data[name],value);
 
+  const tracked=()=>page.evaluate(()=>window.fbq?.queue.filter(args=>args[0]==='trackSingle').map(args=>Array.from(args))||[]);
+  const names=async()=> (await tracked()).map(event=>event[2]);
+  const loaded=()=>page.waitForFunction(()=>window.__pixelStubLoaded===true);
+  const verifyLayout=async pageName=>{
+    for (const width of [320,390,1350]) {
+      await page.setViewportSize({width,height:850});
+      const fits=await page.evaluate(async()=>{
+        await document.fonts.ready;
+        return document.documentElement.scrollWidth<=innerWidth+1 &&
+          [...document.querySelectorAll('.saved-products,#pd-saved-actions,.measure-choice')].every(el=>el.scrollWidth<=el.clientWidth+1);
+      });
+      assert(fits,device+' '+pageName+' overflow at '+width);
+      if (process.env.MAHERA_SHOTS) await page.screenshot({
+        path:path.join(process.env.MAHERA_SHOTS,device+'-'+pageName+'-'+width+'.png'),scale:'css'
+      });
+    }
+    await page.setViewportSize(portrait);
+  };
+  const home=await page.goto('/?utm_source=facebook&private_note=never');
+  assert.match(home.headers()['content-security-policy'],/https:\/\/connect.facebook.net/);
+  await find('#measure-no').waitFor();
+  await verifyLayout('pixel-consent');
+  await find('#measure-no').press('Enter');
+  await find('#find-products').tap();
+  await find('#product-finder input').fill('No private search');
+  await find('#product-finder input').press('Enter');
+  await find('#product-finder input').press('Escape');
+  assert.equal(scripts.length,1,'No browsing consent, no SDK');
+  await find('#measure-change').tap();
+  await find('#measure-yes').press('Enter');
+  await loaded();
+  assert.deepEqual(await names(),['PageView']);
+  assert.equal(new URL(page.url()).search,'');
+  assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('mahera.utm')).source),'facebook');
+  await find('.hero-buttons a[href="#products"]').tap();
+  await page.waitForFunction(()=>window.fbq.queue.some(args=>args[3]?.content_name==='Collection'));
+  assert.deepEqual(await names(),['PageView','PageView']);
+  await find('#find-products').tap();
+  const query=find('#product-finder input');
+  await query.fill('0 1 7 0 Private text');
+  await query.press('Enter');
+  await query.fill('muslima-set');
+  await page.waitForFunction(()=>window.fbq.queue.filter(args=>args[2]==='Search').length===2);
+  await query.press('Escape');
+  assert.deepEqual(await names(),['PageView','PageView','Search','Search']);
+  const searches=await tracked();
+  assert(!JSON.stringify(searches).includes('Private text'));
+  assert.deepEqual(searches.at(-1)[3].content_ids,['muslima-set']);
+  assert(searches.at(-1)[3].search_string);
+  assert.equal(scripts.length,2,'One SDK for PageView, collection and searches');
+  await page.goto('/muslima-set');
+  await loaded();
+  const view=['PageView','ViewContent'];
+  assert.deepEqual(await names(),view);
+  assert.equal(await find('#pd-meta-consent').isChecked(),false);
+  await find('#pd-add-cart').tap();
+  assert.deepEqual(await names(),view,'Missing size cannot add an item');
+  await find('#pd-wish').tap();
+  await find('#pd-wish').tap();
+  assert.deepEqual(await names(),[...view,'AddToWishlist'],'Removing a favorite is not another AddToWishlist');
+  await find('button[data-fit="2"]').tap();
+  await find('#pd-add-cart').tap();
+  await find('#pd-add-cart').tap();
+  const cart=[...view,'AddToWishlist','AddToCart'];
+  assert.deepEqual(await names(),cart,'A repeated click on the same cart entry counts once');
+  assert.deepEqual((await tracked()).at(-1)[3].content_ids,['muslima-set']);
+  assert.equal((await tracked()).at(-1)[3].num_items,1);
+  await find('#pd-saved-actions').evaluate(el=>el.scrollIntoView({block:'center'}));
+  await verifyLayout('pixel-cart');
+  await find('.pd-top-button').tap();
+  await find('#pd-plus').tap();
+  await find('#pd-form [name=name]').fill('Private caller');
+  await find('.pd-submit').tap();
+  assert.deepEqual(await names(),[...cart,'InitiateCheckout'],'Checkout once, no Purchase or fabricated COD payment');
+  // Prevent all outbound navigations, while testing both merchant and developer links.
+  await page.evaluate(()=>{
+    document.addEventListener('click',event=>{ if (event.target.closest('a')) event.preventDefault(); });
+    document.querySelector('.developer-credit').click();
+    document.querySelector('.pd-ask').click();
+  });
+  assert.deepEqual(await names(),[...cart,'InitiateCheckout','Contact']);
+  assert(!JSON.stringify(await tracked()).includes('Private caller'));
+  assert.equal(scripts.length,3);
+  await page.goto('/');
+  await loaded();
+  await find('.saved-products summary').press('Enter');
+  await find('[data-resume="muslima-set"]').tap();
+  await page.waitForURL('**/muslima-set#order');
+  await loaded();
+  await find('#pd-count').waitFor();
+  assert.equal(await find('#pd-count').innerText(),'১');
+  assert(await page.locator('#pd-size input').nth(2).isChecked());
+  assert.deepEqual(await names(),[...view,'InitiateCheckout']);
+  await find('#measure-change').tap();
+  await find('#measure-no').tap();
+  await find('#pd-wish').tap();
+  assert.deepEqual(await names(),[...view,'InitiateCheckout'],'Revoking browsing stops subsequent events');
+  const sdkCount=scripts.length;
+  await page.goto('/order/track');
+  assert.equal(await page.locator('#measure-yes').count(),0);
+  await page.goto('/muslima-set');
+  await find('#pd-form').waitFor();
+  assert.equal(await find('#pd-meta-consent').isChecked(),false);
+  assert.equal(scripts.length,sdkCount);
+  assert.equal(calls().length,before+1,'Browsing and an incomplete order cannot send another CAPI event');
+  await settings('GET',()=>page.goto(admin));
+  console.log('PASS Pixel storefront consent, category navigation, search privacy, real cart, favorites, COD checkout, Contact, revocation and private routes');
+
   page.once('dialog',dialog=>dialog.accept());
   const removed=await settings('POST',()=>find('#mpDisconnect').tap());
   assert(!removed.enabled && !removed.hasToken);
@@ -181,7 +289,7 @@ async function metaPixel(page,device,tmp,password) {
   assert(!off.headers()['content-security-policy'].includes('facebook'));
   await find('#pd-form').waitFor();
   assert.equal(await page.locator('#pd-meta-consent').count(),0);
-  assert.equal(scripts.length,1);
+  assert.equal(scripts.length,sdkCount);
   console.log('PASS Meta settings, responsive layout, optional consent, matching browser/CAPI purchase, replay and disconnect');
 }
 

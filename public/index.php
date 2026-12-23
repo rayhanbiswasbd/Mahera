@@ -28,7 +28,7 @@ function missing(): never
 }
 
 // Serve a fixed set of file types on the local server and on Apache.
-if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|facebook-ads|meta-pixel|campaigns|utm|product-profit|backups|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
+if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-9]{32}\.(?:jpg|webp|png)|assets/admin-(?:192|512)\.png|admin\.webmanifest|admin-sw\.js|(?:admin|store|detail|manual|business|insights|alerts|install|stickers|coupons|tracking|returns|fraud|facebook-ads|meta-pixel|campaigns|partial|return-analytics|stock-control|utm|product-profit|backups|advance|customer-tools|reconciliation|push|csv|packing|restock|invoice|order-tools|order-watch|selected-summary|client-filter|shop-analysis|inventory|spending)\.(?:js|css)|fonts\.css)$~D', $path)) {
     $file = str_starts_with($path, '/uploads/')
         ? (getenv('MAHERA_UPLOADS') ?: __DIR__.'/uploads').'/'.basename($path)
         : __DIR__.$path;
@@ -48,7 +48,7 @@ if (preg_match('~^/(?:assets/[A-Za-z0-9-]+\.(?:jpg|woff2|svg|txt)|uploads/[a-f0-
 
 // Each admin page loads the same private app shell. The API enforces sign-in.
 $adminPages = ['new-order','web-orders','orders','all-orders','products','steadfast','fraud-check','facebook-ads','meta-pixel',
-    'campaigns','utm','product-profit','backups',
+    'campaigns','utm','product-profit','backups','partial','return-analytics',
     'stock','purchases','expenses','profit','payments','sales','customers','notifications','coupons','returns',
     'home','product-page','slides','contact','checkout','site','password'];
 if (in_array($path, ['/admin', '/admin/', '/admin.html'], true)
@@ -111,17 +111,20 @@ try {
         header('Location: '.$canonicalPath.($query === '' ? '' : '?'.$query), true, 301);
         exit;
     }
-    if ($product && $site['showOrder']) {
-        try {
-            $pixel = Mahera\metaPixelPublic($db);
-            if ($pixel) {
-                $data['metaPurchase'] = $pixel;
-                header($policy."; script-src 'self' https://connect.facebook.net; img-src 'self' https://www.facebook.com"
-                    ."; connect-src 'self' https://www.facebook.com https://connect.facebook.net");
-            }
-        } catch (Throwable) {
-            error_log('Mahera purchase settings unavailable');
+    if ($site['showOrder']) {
+        $limits = Mahera\storeStock($db,$product ? [$product] : $site['products']);
+        if ($limits) $data['stockLimits'] = $limits;
+        if ($product && isset($limits[$slug])) $product['limits'] = $limits[$slug];
+    }
+    try {
+        $pixel = Mahera\metaPixelPublic($db);
+        if ($pixel) {
+            $data['metaPurchase'] = $pixel;
+            header($policy."; script-src 'self' https://connect.facebook.net; img-src 'self' https://www.facebook.com"
+                ."; connect-src 'self' https://www.facebook.com https://connect.facebook.net");
         }
+    } catch (Throwable) {
+        error_log('Mahera pixel settings unavailable');
     }
     $base = 'https://'.$site['domain'];
     $tokens = [

@@ -193,9 +193,14 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
     };
     $check($current);
     if ($action==='disconnect') {
-        $delete = $db->prepare('DELETE FROM facebook_ads_accounts WHERE account_id=? AND version=?');
-        $delete->execute([$id,$version]);
-        if (!$delete->rowCount()) fail(409, 'তালিকা আবার খুলে চেষ্টা করুন।');
+        writeTransaction($db,static function () use ($db,$id,$version) {
+            $delete = $db->prepare('DELETE FROM facebook_ads_accounts WHERE account_id=? AND version=?');
+            $delete->execute([$id,$version]);
+            if (!$delete->rowCount()) fail(409, 'তালিকা আবার খুলে চেষ্টা করুন।');
+            if (orderTableExists($db,'campaign_watch')) {
+                $db->prepare('DELETE FROM campaign_watch WHERE accountId=?')->execute([$id]);
+            }
+        });
         return facebookAdsList($db);
     }
     $previous = $current ? json_decode($current['snapshot'], true, 8, JSON_THROW_ON_ERROR) : [];

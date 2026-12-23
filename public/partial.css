@@ -1,0 +1,37 @@
+#partial {container:partial / inline-size;display:grid;gap:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#partial .box {padding:clamp(14px,2cqi,20px);min-width:0}
+#partial :is(input:not([type=checkbox]),select) {font-size:16px;width:100%;max-width:100%;min-width:0;min-height:44px}
+#partial button {min-height:44px}
+#partial label.col {min-width:0;grid-template-columns:minmax(0,1fr)}
+.part-filter,.part-line,.part-fields {display:grid;gap:12px;align-items:end;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) auto}
+.part-orders,.part-body {display:grid;gap:12px}
+.part-card summary {display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;cursor:pointer;min-height:48px}
+.part-card summary::-webkit-details-marker {display:none}
+.part-card[open] summary svg {transform:rotate(90deg)}
+.part-card summary small,.part-line small {display:block;color:var(--muted)}
+.part-tag {border-radius:24px;padding:5px 12px;background:#fff4df;color:#83480e;font-size:.9rem}
+.part-tag.part-done {background:#e6f7ef;color:#006346}
+.part-body {margin-top:14px;border-top:1px solid var(--line);padding-top:14px}
+.part-line {align-items:center;grid-template-columns:minmax(0,2fr) repeat(2,minmax(0,1fr)) minmax(0,1.25fr);background:var(--tint);border-radius:12px;padding:12px}
+.part-line .part-good {color:#006346}
+.part-fields {grid-template-columns:repeat(2,minmax(0,1fr))}
+.part-summary {padding:11px 14px;border-radius:10px;background:var(--tint);color:var(--dark);font-weight:600}
+.part-confirm {display:flex;gap:9px;align-items:center;min-height:44px;cursor:pointer}
+.part-confirm input {flex:none;height:20px;width:20px;accent-color:var(--accent)}
+.part-warning {color:#83480e}
+.part-error {color:#b4233a}
+.part-pages:empty,.part-error:empty,.part-good:empty {display:none}
+.part-help summary {cursor:pointer;font-weight:600;color:var(--dark)}
+.part-help p {color:var(--muted);margin-top:9px}
+@container partial (max-width:670px) {
+  .part-filter {grid-template-columns:minmax(0,1fr) auto}
+  .part-filter label:first-child,.part-line span,.part-good {grid-column:1/-1}
+  .part-line {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .part-card summary {gap:6px}
+}
+@container partial (max-width:480px) {
+  .part-fields {grid-template-columns:minmax(0,1fr)}
+  .part-card summary {grid-template-columns:minmax(0,1fr) auto}
+  .part-card summary svg {display:none}
+  .part-tag {padding:4px 9px;font-size:.83rem}
+}

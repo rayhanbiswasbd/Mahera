@@ -653,6 +653,9 @@ function exercise(string $base, string $temp): void
     exerciseProductProfit($guest,$admin,$temp);
     exerciseUtm($guest,$admin,$temp);
     exerciseCampaigns($guest,$admin,$temp);
+    exerciseStockControl($guest,$admin,$temp);
+    exercisePartial($guest,$admin,$temp);
+    exerciseReturnAnalytics($guest,$admin,$temp);
     exercisePush($guest,$admin,$other,$temp,$password);
     $hidden['site']['showReviews'] = $hidden['site']['showHero'] = false;
     $hidden['site']['showContact'] = $hidden['site']['showFloating'] = false;
@@ -680,6 +683,9 @@ require_once __DIR__.'/meta_pixel.php';
 require_once __DIR__.'/campaigns.php';
 require_once __DIR__.'/utm.php';
 require_once __DIR__.'/product_profit.php';
+require_once __DIR__.'/stock_control.php';
+require_once __DIR__.'/partial.php';
+require_once __DIR__.'/return_analytics.php';
 require_once __DIR__.'/backups.php';
 require_once __DIR__.'/order_watch.php';
 require_once __DIR__.'/order_history.php';
@@ -699,6 +705,9 @@ require_once __DIR__.'/returns.php';
 require_once __DIR__.'/tracking.php';
 $root = dirname(__DIR__);
 foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/index.php', 'tests/check.php', 'tests/courier-router.php',
+    'app/stock_control.php','tests/stock_control.php',
+    'app/partial.php','tests/partial.php',
+    'app/return_analytics.php','tests/return_analytics.php',
     'app/campaigns.php','tests/campaigns.php','app/utm.php','tests/utm.php','app/product_profit.php','tests/product_profit.php','app/backups.php','tests/backups.php',
     'app/meta_pixel.php','tests/meta_pixel.php','app/facebook_ads.php','tests/facebook_ads.php','app/fraud.php','tests/fraud.php','app/push.php','tests/push.php',
     'app/customer_tools.php','tests/customer_tools.php','app/adjustment.php',

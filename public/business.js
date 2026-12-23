@@ -362,6 +362,7 @@ function mountBusiness(container, view) {
     if (view==='stock') {
       mountInventory(container,data);
       mountRestock(container,data);
+      mountStockControl(container,data,load);
     }
     if (view==='purchases' || view==='expenses') mountSpending(container,data,view);
     if (view==='payments') mountReconciliation(container,data,load,requestId);

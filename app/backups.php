@@ -9,7 +9,7 @@ use Throwable;
 // Local recovery for this installation. Never export authentication, integration
 // credentials or arbitrary SQL. Optional ledger tables can appear after a snapshot.
 const BACKUP_TABLES = [
-    'orders','manual_orders','web_advances','order_reviews','order_followups','order_history','order_utm',
+    'orders','manual_orders','partial_deliveries','stock_policy','web_advances','order_reviews','order_followups','order_history','order_utm',
     'coupons','coupon_redemptions','business_dates','business_entries','return_cases','return_adjustments',
     'customer_notes','customer_calls','customer_blocks','steadfast_shipments','steadfast_sync',
     'courier_reconciliations','order_alert_reads',

@@ -26,7 +26,7 @@ final class ProductCosts
 {
     private array $rows = [];
 
-    public function add(array $line, string $field, int $amount): void
+    public function add(array $line, string $field, int $amount, ?string $orderId=null): void
     {
         $key = $line['slug'];
         $this->rows[$key] ??= ['slug'=>$key,'product'=>$line['product']] + array_fill_keys([

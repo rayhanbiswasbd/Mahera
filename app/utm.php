@@ -39,10 +39,14 @@ function utmGroups(PDO $db, string $from, string $to, bool $idsOnly): array
 {
     if (!orderTableExists($db,'order_utm')) return [];
     $group = $idsOnly ? 'u.campaignId' : 'u.source, u.medium, u.campaign, u.campaignId, u.term, u.content';
+    $settled = orderTableExists($db,'partial_deliveries');
+    $join = $settled ? "LEFT JOIN partial_deliveries p ON p.orderId=o.id AND o.status='partial'" : '';
+    $delivered = $settled ? "(o.status='delivered' OR p.orderId IS NOT NULL)" : "o.status='delivered'";
+    $amount = $settled ? 'COALESCE(p.total,o.total)' : 'o.total';
     $query = $db->prepare("SELECT $group, COUNT(*) AS orders,
-        SUM(o.status='delivered') AS delivered, SUM(o.status='cancelled') AS cancelled,
-        SUM(CASE WHEN o.status='delivered' THEN o.total ELSE 0 END) AS revenue
-        FROM order_utm u JOIN orders o ON o.id=u.orderId
+        SUM($delivered) AS delivered, SUM(o.status='cancelled') AS cancelled,
+        SUM(CASE WHEN $delivered THEN $amount ELSE 0 END) AS revenue
+        FROM order_utm u JOIN orders o ON o.id=u.orderId $join
         WHERE o.createdAt>=? AND o.createdAt<? ".($idsOnly?"AND u.campaignId<>'' ":"")."
         GROUP BY $group ORDER BY revenue DESC, orders DESC, $group");
     $query->execute([orderDay($from),orderDay($to,true)]);

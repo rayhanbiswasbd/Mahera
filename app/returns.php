@@ -34,10 +34,15 @@ function returnOrder(PDO $db, string $orderId): array
     $manual = manualDetails($db,$row['id']);
     $order = array_intersect_key($row,array_flip(['id','status','createdAt','fee','total']));
     $order['eligible'] = in_array($row['status'], ['delivered','partial','returned'], true);
+    $settled = $row['status']==='partial' ? partialSettlement($db,$row['id']) : null;
+    if ($settled) {
+        $order['total'] = $settled['total'];
+        $order['fee'] = $settled['fee'];
+    }
     $order['items'] = [];
-    foreach ($manual['items'] ?? [$row] as $item) {
+    foreach ($manual['items'] ?? [$row] as $index=>$item) {
         $order['items'][] = array_intersect_key($item,array_flip(['product','variant','size','quantity','unitPrice']))
-            + ['remaining'=>$item['quantity']];
+            + ['remaining'=>$settled['kept'][$index] ?? $item['quantity']];
     }
 
     $order += ['revision'=>0,'active'=>false,'refunded'=>0];
@@ -200,6 +205,7 @@ function returnCases(PDO $db, array $body): array
                 $order = $db->prepare('SELECT status FROM orders WHERE id=?');
                 $order->execute([$row['orderId']]);
                 $row['orderStatus'] = $order->fetchColumn();
+                if ($row['orderStatus']==='partial' && partialSettlement($db,$row['orderId'])) $row['partialSettled'] = true;
                 $row['audit'] = returnAudit($db,$row['id']);
                 if ($row['type']==='exchange' && !$options) $options = array_values(replacementOptions($db));
             }

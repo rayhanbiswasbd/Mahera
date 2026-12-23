@@ -8,8 +8,8 @@ function mountMetaPixel(root) {
   const manager='https://business.facebook.com/events_manager2/';
   root.innerHTML=`<div class="row between mp-heading">
       <div class="row"><span class="mp-mark">${icon('metaPixel')}</span>
-        <div><h2>ওয়েব অর্ডার ট্র্যাকিং</h2>
-        <p class="muted">ক্রেতার সম্মতি পেলে সফল ওয়েব অর্ডারের Purchase ইভেন্ট Meta-তে পাঠান।</p></div>
+        <div><h2>ওয়েবসাইটের ইভেন্ট ট্র্যাকিং</h2>
+        <p class="muted">ক্রেতার সম্মতিতে পণ্য দেখা থেকে অর্ডার পর্যন্ত ইভেন্ট মাপুন।</p></div>
       </div>
       <a class="btn" href="${manager}" target="_blank" rel="noreferrer">Events Manager ${icon('newTab')}</a>
     </div>
@@ -29,8 +29,8 @@ function mountMetaPixel(root) {
       </div>
       <label class="mp-clear" hidden><input type="checkbox" name="removeToken">সেভ করা টোকেন মুছে ফেলুন</label>
       <div class="mp-switch">
-        <label class="check"><input type="checkbox" name="enabled" aria-describedby="mpConsent">Purchase ট্র্যাকিং চালু করুন</label>
-        <small id="mpConsent">প্রতিটি অর্ডারে ক্রেতা আলাদাভাবে সম্মতি দেবেন। সম্মতি ছাড়াও অর্ডার করা যাবে।</small>
+        <label class="check"><input type="checkbox" name="enabled" aria-describedby="mpConsent">Pixel ট্র্যাকিং চালু করুন</label>
+        <small id="mpConsent">ব্রাউজিংয়ের জন্য এই ট্যাবে এবং Purchase-এর জন্য প্রতি অর্ডারে আলাদা সম্মতি লাগবে। সম্মতি ছাড়াও অর্ডার করা যাবে।</small>
       </div>
       <div class="row between mp-footer">
         <small>সেভ করলে সেটিংস সংরক্ষিত হবে। Meta-তে কোনো পরীক্ষামূলক ইভেন্ট যাবে না।</small>
@@ -58,9 +58,10 @@ function mountMetaPixel(root) {
         <li><a href="${manager}" target="_blank" rel="noreferrer">Meta Events Manager</a> খুলে <b>Data sources</b> থেকে দোকানের ওয়েবসাইটের Pixel বা Dataset বেছে নিন।</li>
         <li><b>Settings</b> থেকে <b>Dataset ID</b> বা <b>Pixel ID</b> কপি করে প্রথম ঘরে দিন। Ad Account ID এখানে ব্যবহার করবেন না।</li>
         <li>সার্ভার থেকেও পাঠাতে একই ডেটা সোর্সের <b>Settings → Conversions API → Set up manually → Generate access token</b> বেছে নিন। টোকেন কপি করে শুধু উপরের টোকেন ঘরে দিন। Facebook Ads-এর <b>ads_read</b> টোকেন আলাদা।</li>
-        <li><b>Purchase ট্র্যাকিং চালু করুন</b> বেছে সেটিংস সেভ করুন। ব্রাউজার ও সার্ভার একই অর্ডারের জন্য একই ইভেন্ট আইডি পাঠায়, যাতে Meta একবার গণনা করতে পারে।</li>
+        <li><b>Pixel ট্র্যাকিং চালু করুন</b> বেছে সেটিংস সেভ করুন। ব্রাউজার ও সার্ভার একই অর্ডারের জন্য একই ইভেন্ট আইডি পাঠায়, যাতে Meta একবার গণনা করতে পারে।</li>
       </ol>
-      <p>ওয়েবসাইটে অর্ডার গ্রহণ হলেই Purchase পাঠানো হয়, ডেলিভারির সময় নয়। অ্যাডমিনে লেখা অর্ডার ও WhatsApp লিংক থেকে এই ইভেন্ট যাবে না।</p>
+      <p>Pixel হোমপেজ, কালেকশন ও পণ্যে PageView, পণ্যে ViewContent, খোঁজে Search, কার্টে AddToCart, পছন্দে AddToWishlist, অর্ডার শুরুতে InitiateCheckout এবং দোকানের WhatsApp বা ফোন লিংকে Contact মাপে।</p>
+      <p>Purchase শুধু সফল ওয়েব অর্ডারের রসিদে যায়। টোকেন থাকলে একই Purchase সার্ভার থেকেও যায়। ক্যাশ অন ডেলিভারিতে আলাদা পেমেন্ট তথ্য নেওয়া হয় না বলে AddPaymentInfo যায় না।</p>
     </details>`;
   const find=selector=>root.querySelector(selector);
   const form=find('form'), status=find('.mp-status'), disconnect=find('#mpDisconnect'), refresh=find('#mpRefresh');

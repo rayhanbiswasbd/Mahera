@@ -48,8 +48,11 @@ function searchMetadata(array $site, ?array $product, array $tokens): string
             'brand'=>['@type'=>'Brand','name'=>$site['brand']],
         ];
         if ($site['showOrder']) {
-            foreach ($product['variants'] as $variant) {
-                $page['offers'][] = [
+            foreach ($product['variants'] as $i=>$variant) {
+                $values = $product['limits'][$i] ?? [];
+                $availability = $values && !in_array(null,$values,true)
+                    ? ['availability'=>'https://schema.org/'.(max($values)>0 ? 'InStock':'OutOfStock')] : [];
+                $page['offers'][] = $availability + [
                     '@type'=>'Offer', 'name'=>$variant['name'], 'url'=>$tokens['url'],
                     'priceCurrency'=>'BDT', 'price'=>$variant['price'], 'seller'=>['@id'=>$shop['@id']],
                 ];

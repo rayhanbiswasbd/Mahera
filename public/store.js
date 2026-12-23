@@ -1,6 +1,6 @@
 import {renderDetail, initDetail} from './detail.js';
 
-const {site, revision, slug} = JSON.parse(document.querySelector('#store').textContent);
+const {site, revision, slug, metaPurchase} = JSON.parse(document.querySelector('#store').textContent);
 const product = site.products.find(item => item.slug === slug);
 const main = document.querySelector('#main');
 const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({
@@ -10,6 +10,7 @@ const number = new Intl.NumberFormat('bn-BD');
 const bn = value => number.format(value);
 const money = value => `৳${bn(value)}`;
 const icons = {
+  heart:'<path d="M12 21 3.6 12.4a5.6 5.6 0 0 1 8.4-7.5 5.6 5.6 0 0 1 8.4 7.5Z"/>',
   tracking:'<path d="M2 5h12v12H8M2 9h5m-5 4h3m9-5h4l4 5v4h-2m-6 0h2"/><circle cx="6" cy="17" r="2"/><circle cx="18" cy="17" r="2"/>',
   bag: '<path d="M4 7h16l1 14H3L4 7Z"/><path d="M8 9V6a4 4 0 0 1 8 0v3"/>',
   search: '<circle cx="10.5" cy="10.5" r="7.3"/><path d="M16 16l5 5"/>',
@@ -235,7 +236,26 @@ function productFinder(trigger) {
       || '<p>এই নামে পণ্য পাওয়া যায়নি। অন্য নাম দিয়ে খুঁজুন।</p>';
     results.scrollTop = 0;
   }
-  input.addEventListener('input', render);
+  let timer, lastSearch;
+  function searched() {
+    clearTimeout(timer);
+    const term = normalize(input.value);
+    if (!dialog.open || !term || term===lastSearch || !pixel?.allowed) return;
+    lastSearch = term;
+    // Never send free-form text. Use a public catalog name only for an exact match.
+    const exact = site.products.find(p=>[p.name,p.english,p.slug].some(s=>normalize(s || '')===term));
+    const data = {content_type:'product',content_ids:[...results.querySelectorAll('a')].map(a=>a.pathname.split('/')[1])};
+    if (exact) data.search_string = exact.name;
+    pixel.track('Search',data);
+  }
+  input.addEventListener('input',event=>{
+    render();
+    clearTimeout(timer);
+    if (!input.value.trim()) lastSearch = '';
+    if (!event.isComposing && pixel?.allowed) timer = setTimeout(searched,600);
+  });
+  results.addEventListener('click',event=>{ if (event.target.closest('a')) searched(); });
+  dialog.addEventListener('close',()=>{ clearTimeout(timer); lastSearch = ''; });
   input.addEventListener('keydown', event => {
     if (event.isComposing) return;
     // Search inputs consume Escape to clear text in Chromium. Close in one press.
@@ -244,7 +264,7 @@ function productFinder(trigger) {
       dialog.close();
       return;
     }
-    if (event.key === 'Enter') results.querySelector('a')?.click();
+    if (event.key === 'Enter') { searched(); results.querySelector('a')?.click(); }
     if (event.key === 'ArrowDown') {
       event.preventDefault();
       results.querySelector('a')?.focus();
@@ -278,7 +298,8 @@ function writeTab(key, value) {
   try {
     if (value == null) sessionStorage.removeItem('mahera.' + key);
     else sessionStorage.setItem('mahera.' + key, JSON.stringify(value));
-  } catch { /* Private browsers may block storage. Checkout still works. */ }
+    return true;
+  } catch { return false; }
 }
 // Carry only campaign labels across pages in this tab. A new tagged visit
 // replaces the whole set, never mixing names and IDs from different links.
@@ -310,8 +331,8 @@ let campaign = captureCampaign();
 window.addEventListener('pageshow',event=>{
   if (event.persisted) campaign = utmTags(readTab('utm'));
 });
-function cartItem() {
-  const draft = readTab('cart');
+function cartItem() { return validatedSelection(readTab('cart')); }
+function validatedSelection(draft) {
   if (!site.showOrder || !draft || draft.revision !== revision) return;
   const item = site.products.find(p => p.slug === draft.slug);
   if (!item || !Number.isInteger(draft.variant) || !item.variants[draft.variant] ||
@@ -335,6 +356,230 @@ const shopping = {
     writeTab('utm', null);
   }
 };
+
+// Browsing consent lasts for this tab and one destination. The purchase checkbox is separate.
+function storefrontPixel(config) {
+  if (typeof config?.pixelId !== 'string' || !/^[1-9]\d{4,24}$/.test(config.pixelId) ||
+      typeof config.capi !== 'boolean') return;
+  const {pixelId} = config;
+  const preference = () => {
+    const value = readTab('measurement');
+    return value?.pixelId===pixelId && typeof value.allowed==='boolean' ? value.allowed : null;
+  };
+  let allowed = preference(), initialized = false, pageSeen = false, collectionSeen = false;
+  const region = document.createElement('aside');
+  region.className = 'measure-choice';
+  region.setAttribute('aria-label','বিজ্ঞাপন পরিমাপের পছন্দ');
+  region.innerHTML = `<div class="wrap">
+    <div><strong>বিজ্ঞাপনের ফল মাপতে সাহায্য করবেন?</strong>
+    <p>অনুমতি দিলে এই ট্যাবে দেখা পণ্য, খোঁজ, কার্ট, পছন্দ, চেকআউট শুরু ও যোগাযোগের তথ্য Meta Pixel পাবে। Meta ব্রাউজার, আইপি ও কুকি ব্যবহার করতে পারে। অর্ডার পাঠানোর সম্মতি আলাদা।</p></div>
+    <div class="measure-buttons"><button type="button" id="measure-no">এড়িয়ে যান</button>
+    <button type="button" id="measure-yes">অনুমতি দিন</button></div></div>`;
+  document.querySelector('.site-header').before(region);
+  const change = document.createElement('button');
+  change.type = 'button';
+  change.id = 'measure-change';
+  main.after(change);
+
+  function display() {
+    region.hidden = allowed!==null;
+    change.textContent = 'বিজ্ঞাপন পরিমাপ '+(allowed?'চালু':'বন্ধ')+' · পছন্দ বদলান';
+  }
+  function emit(name,data,eventId) {
+    try {
+      // The SDK reads the current URL. Keep only storefront anchors and a valid ad click.
+      const click = new URLSearchParams(location.search).get('fbclid');
+      const url = location.pathname + (click && /^[A-Za-z0-9_-]{1,500}$/.test(click) ? '?fbclid='+click : '')
+        + (['#main','#order','#products','#reviews','#details','#contact'].includes(location.hash) ? location.hash : '');
+      if (location.pathname+location.search+location.hash!==url) history.replaceState(history.state,'',url);
+      if (!window.fbq) {
+        const queue = function () {
+          if (queue.callMethod) queue.callMethod.apply(queue, arguments);
+          else queue.queue.push(arguments);
+        };
+        queue.push = queue;
+        queue.loaded = true;
+        queue.version = '2.0';
+        queue.queue = [];
+        window.fbq = queue;
+        if (!window._fbq) window._fbq = queue;
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://connect.facebook.net/en_US/fbevents.js';
+        document.head.append(script);
+      }
+      if (!initialized) {
+        window.fbq('set','autoConfig',false,pixelId);
+        window.fbq('init',pixelId);
+        initialized = true;
+      }
+      if (eventId) {
+        if (!allowed) window.fbq('consent','grant');
+        window.fbq('trackSingle',pixelId,name,data,{eventID:eventId});
+      } else window.fbq('trackSingle',pixelId,name,data);
+    } catch { /* An unavailable Pixel cannot block shopping or order confirmation. */ }
+  }
+  const track = (name,data={}) => {
+    if (allowed) emit(name,data);
+  };
+  function view() {
+    if (!allowed) return;
+    const collection = !product && location.hash==='#products';
+    if (!pageSeen || (collection && !collectionSeen)) {
+      track('PageView',collection ? {content_name:'Collection'} : {});
+      if (collection) collectionSeen = true;
+    }
+    if (!pageSeen && product) track('ViewContent',productEvent(product,0,1));
+    pageSeen = true;
+  }
+  function consent(accept) {
+    allowed = accept;
+    writeTab('measurement',{pixelId,allowed});
+    if (initialized) {
+      try { window.fbq('consent',accept?'grant':'revoke'); } catch {}
+    }
+    display();
+    view();
+  }
+  region.querySelector('#measure-yes').onclick = () => consent(true);
+  region.querySelector('#measure-no').onclick = () => consent(false);
+  change.onclick = () => {
+    region.hidden = false;
+    region.querySelector('#measure-no').focus();
+  };
+  window.addEventListener('pageshow',event=>{
+    if (!event.persisted) return;
+    const restored = preference();
+    if (restored!==null) consent(restored);
+  });
+  window.addEventListener('hashchange',view);
+  document.addEventListener('click',event=>{
+    const link = event.target.closest('a[href]');
+    if (!event.defaultPrevented && link && !link.classList.contains('developer-credit') &&
+        (link.href.startsWith('https://wa.me/') || link.href.startsWith('tel:'))) track('Contact');
+  });
+  display();
+  view();
+  return {
+    track, get allowed() { return allowed===true; },
+    purchase(optIn,result,slug,quantity) {
+      const event = result.metaPurchase;
+      if (!optIn || optIn.pixelId!==pixelId || event?.pixelId!==pixelId ||
+          typeof event.eventId!=='string' || !/^[a-f0-9]{32}$/.test(event.eventId)) return;
+      emit('Purchase',{currency:'BDT',value:result.total,content_type:'product',content_ids:[slug],num_items:quantity},event.eventId);
+    }
+  };
+}
+
+function productEvent(item,variant,count) {
+  return {currency:'BDT',value:item.variants[variant].price*count,
+    content_type:'product',content_ids:[item.slug],num_items:count};
+}
+
+// Explicit cart items are distinct from the mobile draft. The checkout accepts one product at a time.
+function savedProducts() {
+  const root = document.createElement('div');
+  root.className = 'saved-products';
+  root.innerHTML = `<details><summary></summary><div class="saved-list"></div></details>
+    <p role="status" class="saved-note"></p>`;
+  const details = root.querySelector('details'), summary = root.querySelector('summary');
+  const list = root.querySelector('.saved-list'), note = root.querySelector('.saved-note');
+  if (product) document.getElementById('pd-saved-actions').after(root);
+  else document.querySelector('.catalog').before(root);
+  const inCart = new Map(), favorites = new Map();
+  const wish = document.getElementById('pd-wish');
+
+  function load() {
+    inCart.clear();
+    favorites.clear();
+    const saved = readTab('saved');
+    if (saved?.revision===revision && Array.isArray(saved.cart) && Array.isArray(saved.favorites)) {
+      for (const slug of saved.favorites) {
+        const item = site.products.find(p=>p.slug===slug);
+        if (item) favorites.set(slug,item);
+      }
+      for (const line of saved.cart) {
+        const entry = validatedSelection(line);
+        if (entry) inCart.set(line.slug,entry);
+      }
+    }
+    draw();
+  }
+  function draw() {
+    const count = inCart.size+favorites.size;
+    details.hidden = count===0;
+    if (!count) details.open = false;
+    summary.textContent = 'কার্ট ('+bn(inCart.size)+') · পছন্দ ('+bn(favorites.size)+')';
+    if (wish) wish.setAttribute('aria-pressed',String(favorites.has(product.slug)));
+    const row = ({item,variant,size,quantity},cart) => {
+      const pack = item.variants[variant];
+      const desc = cart ? esc(pack.name)+(size?' · '+esc(size):'')+' × '+bn(quantity) : 'পছন্দের পণ্য';
+      return `<div class="saved-entry">
+        <img alt="" src="${esc(item.cover)}" width="46" height="58">
+        <div><strong>${esc(item.name)}</strong><small>${desc} · ${money(pack.price*quantity)}</small>
+          <a href="/${esc(item.slug)}${cart?'#order':''}" ${cart?'data-resume="'+esc(item.slug)+'"':''}>
+            ${cart?'অর্ডার করুন':'পণ্য দেখুন'} ${icon('arrow')}</a></div>
+        <button type="button" data-remove="${esc(item.slug)}" data-kind="${cart?'cart':'wish'}"
+          aria-label="${esc(item.name)} মুছুন">${icon('close')}</button>
+      </div>`;
+    };
+    list.innerHTML = '<small>এই ট্যাবে রাখা পণ্য। একবারে একটি পণ্য অর্ডার করতে পারবেন।</small>'
+      + [...inCart.values()].map(item=>row(item,true)).join('')
+      + [...favorites.values()].map(item=>row({item,variant:0,quantity:1},false)).join('');
+  }
+  const lineData = line=>({revision,slug:line.item.slug,variant:line.variant,size:line.size,quantity:line.quantity});
+  function persist(message) {
+    const saved = writeTab('saved',{revision,cart:[...inCart.values()].map(lineData),favorites:[...favorites.keys()]});
+    note.textContent = message+(saved || !message ? '' : ' ট্যাবের স্টোরেজ বন্ধ থাকায় শুধু এই পেজে থাকবে।');
+    draw();
+  }
+  list.addEventListener('click',event=>{
+    const button = event.target.closest('button[data-remove]');
+    if (button) {
+      const cart = button.dataset.kind==='cart';
+      (cart ? inCart : favorites).delete(button.dataset.remove);
+      persist(cart?'কার্ট থেকে মুছেছেন।':'পছন্দ থেকে মুছেছেন।');
+      if (!details.hidden) summary.focus();
+      else if (wish) wish.focus();
+      return;
+    }
+    const link = event.target.closest('a[data-resume]');
+    if (!link || event.defaultPrevented) return;
+    const line = inCart.get(link.dataset.resume);
+    if (!line) return;
+    if (line.item===product && document.querySelector('#pd-form')) {
+      event.preventDefault();
+      shopping.restore(line);
+    } else writeTab('cart',lineData(line));
+  });
+  load();
+  window.addEventListener('pageshow',event=>{ if (event.persisted) { note.textContent=''; load(); } });
+  return {
+    add(variant,size,quantity) {
+      const saved = inCart.get(product.slug);
+      if (saved && saved.variant===variant && saved.size===size && saved.quantity===quantity) {
+        details.open = true;
+        return;
+      }
+      inCart.set(product.slug,{item:product,variant,size,quantity});
+      persist(saved?'কার্টে এই পণ্যের নির্বাচন বদলেছে।':'কার্টে যোগ হয়েছে।');
+      pixel?.track('AddToCart',productEvent(product,variant,quantity));
+    },
+    toggle(variant) {
+      if (favorites.delete(product.slug)) return persist('পছন্দ থেকে মুছেছেন।');
+      favorites.set(product.slug,product);
+      persist('পছন্দে যোগ হয়েছে।');
+      pixel?.track('AddToWishlist',productEvent(product,variant,1));
+    },
+    bought(selection,size) {
+      const line = inCart.get(product.slug);
+      if (line && line.variant===selection.variant && line.size===size && line.quantity===selection.quantity) {
+        inCart.delete(product.slug);
+      }
+      persist('');
+    }
+  };
+}
 
 function mobileNavigation(destinations) {
   const [[homeUrl, homeLabel,, homeIcon], collection, ...sections] = destinations;
@@ -537,7 +782,8 @@ function home() {
   main.insertAdjacentHTML('beforeend', reviews(site, '#products') + contact(site));
 }
 
-const ui = {esc, icon, money, bn, wa, contact, reviews, shopping};
+const pixel = storefrontPixel(metaPurchase);
+const ui = {esc, icon, money, bn, wa, contact, reviews, shopping, pixel, productEvent};
 if (site.showOrder && site.products.length) {
   document.querySelector('#navigation').innerHTML =
     `<a class="btn" href="${product ? '#order' : '#products'}">${icon('bag')}${esc(site.headerButton)}</a>`;
@@ -547,8 +793,9 @@ if (product) {
   main.innerHTML = renderDetail(site, product, revision, ui);
   const portrait = main.querySelector('.pd-strip .pd-window');
   if (portrait) portrait.append(document.querySelector('#home').content.querySelector('.glints').cloneNode(true));
-  initDetail(site, product, revision, ui);
 } else home();
+if (site.showOrder && site.products.length) ui.saved = savedProducts();
+if (product) initDetail(site, product, revision, ui);
 const banner = main.querySelector('.hero, .pd-showcase');
 if (banner) banner.prepend(document.querySelector('#garden').content.cloneNode(true));
 storefrontHeader();

@@ -76,5 +76,6 @@ function alertSnapshot(PDO $db, string $actor, ?int $page): array
         $order['seen'] = (bool)$order['seen'];
         $orders[] = $order;
     }
-    return $summary + compact('page','pageSize','orders');
+    $adWarnings = campaignNotifications($db);
+    return $summary + compact('page','pageSize','orders') + ($adWarnings ? ['adWarnings'=>$adWarnings] : []);
 }

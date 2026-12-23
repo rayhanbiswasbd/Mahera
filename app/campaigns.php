@@ -36,6 +36,147 @@ function campaignRatios(array $stats, ?float $rate): array
     ];
 }
 
+// Apply the store's existing FIFO projection to the orders placed in the
+// selected period. Include later settlements, returns and fees for those orders.
+final class CampaignCosts
+{
+    public const EMPTY = [
+        'cost'=>0,'loss'=>0,'fees'=>0,'refunds'=>0,'returnExpenses'=>0,'exchangeCost'=>0,
+        'recovery'=>0,'missing'=>0,'partial'=>0,'mismatch'=>0,'awaitingFees'=>0,
+    ];
+    private array $orders = [];
+    public array $totals = [];
+
+    public function __construct(PDO $db, string $from, string $to, array $rows)
+    {
+        if (!$rows || !orderTableExists($db,'order_utm')) return;
+        $q = $db->prepare('SELECT u.orderId,u.campaignId FROM order_utm u JOIN orders o ON u.orderId=o.id
+            WHERE o.createdAt>=? AND o.createdAt<?');
+        $q->execute([orderDay($from),orderDay($to,true)]);
+        foreach ($q as $row) {
+            $id = $row['campaignId'];
+            if (!isset($rows[$id])) continue;
+            $this->orders[$row['orderId']] = $id;
+            $this->totals[$id] ??= self::EMPTY;
+        }
+        if ($this->orders) {
+            $daily = null;
+            businessReport($db,['from'=>'1900-01-01','to'=>businessToday()],true,$daily,$this);
+        }
+    }
+
+    public function add(array $line, string $field, int $amount, ?string $orderId): void
+    {
+        if ($orderId!==null && isset($this->orders[$orderId])) {
+            $this->totals[$this->orders[$orderId]][$field] += $amount;
+        }
+    }
+
+    public function order(array $row, array $cases, int $fees, string $from, string $to): void
+    {
+        $id = $this->orders[$row['id']] ?? null;
+        if ($id===null) return;
+        $cost = &$this->totals[$id];
+        $cost['fees'] += $fees;
+        if ($row['status']==='partial') $cost['partial']++;
+        if ($row['status']==='delivered' && $row['booked'] && !$fees) $cost['awaitingFees']++;
+        foreach ($cases as $case) {
+            if ($case['orderStatus']!==(isset($row['partialLosses']) ? 'partial' : $row['status'])) $cost['mismatch']++;
+            if ($row['status']==='delivered') $cost['refunds'] += $case['refund'];
+            $cost['returnExpenses'] += $case['expense'];
+        }
+    }
+}
+
+function campaignProfit(array $data, array $costs): array
+{
+    $direct = $costs['cost'] + $costs['loss'] + $costs['fees'] + $costs['refunds']
+        + $costs['returnExpenses'] + $costs['exchangeCost'] - $costs['recovery'];
+    $valid = $data['shop']!==null && $data['spendBdt']!==null && !$costs['missing']
+        && !$costs['partial'] && !$costs['mismatch'];
+    return $data + [
+        'costs'=>$data['shop']===null ? null : $costs,
+        'profit'=>$valid ? round($data['shop']['revenue']-$direct-$data['spendBdt'],2) : null,
+    ];
+}
+
+// Store thresholds in the ad account's native currency. A normal notification
+// poll reads only local snapshots. It never calls Meta or changes an ad.
+function campaignWatch(PDO $db, string $id, array $account): array
+{
+    $watch = ['revision'=>'','budget'=>null,'minRoas'=>null,'maxCpo'=>null,'latest'=>null];
+    if (orderTableExists($db,'campaign_watch')) {
+        $read = $db->prepare('SELECT revision,limits,latest FROM campaign_watch WHERE accountId=? AND currency=?');
+        $read->execute([$id,$account['currency']]);
+        if ($row=$read->fetch(PDO::FETCH_ASSOC)) {
+            $watch = json_decode($row['limits'],true,8,JSON_THROW_ON_ERROR) + [
+                'revision'=>$row['revision'],
+                'latest'=>$row['latest'] ? json_decode($row['latest'],true,8,JSON_THROW_ON_ERROR) : null,
+            ];
+        }
+    }
+    $date = businessToday();
+    $spent = $account['daily'][$date]['spend'] ?? null;
+    return $watch + [
+        'date'=>$date, 'spent'=>$spent===null ? null : (float)$spent,
+        'overBudget'=>$spent!==null && $watch['budget']!==null && (float)$spent>$watch['budget'],
+        'checkedAt'=>$account['checkedAt'],
+    ];
+}
+
+function saveCampaignWatch(PDO $db, string $id, string $version, array $body): array
+{
+    $limits = [];
+    foreach (['budget','minRoas','maxCpo'] as $key) {
+        $value = $body[$key] ?? null;
+        if (!array_key_exists($key,$body) || ($value!==null &&
+            (!is_string($value) || !preg_match('/^\d{1,9}(?:\.\d{1,2})?$/D',$value) || (float)$value<=0))) {
+            fail(422,'শূন্যের চেয়ে বড় সীমা দিন বা ঘরটি খালি রাখুন।');
+        }
+        $limits[$key] = $value===null ? null : (float)$value;
+    }
+    return writeTransaction($db,static function () use ($db,$id,$version,$body,$limits) {
+        $row = facebookAdsRow($db,$id);
+        if (!$row || $row['version']!==$version) fail(409,'অ্যাকাউন্ট বদলেছে। পেজ রিফ্রেশ করুন।');
+        $account = json_decode($row['snapshot'],true,8,JSON_THROW_ON_ERROR);
+        $watch = campaignWatch($db,$id,$account);
+        if (($body['revision'] ?? null)!==$watch['revision']) fail(409,'সীমা বদলেছে। পেজ রিফ্রেশ করুন।');
+        $db->exec('CREATE TABLE IF NOT EXISTS campaign_watch (
+            accountId TEXT PRIMARY KEY, currency TEXT NOT NULL, revision TEXT NOT NULL, limits TEXT NOT NULL, latest TEXT
+        )');
+        if (!array_filter($limits)) {
+            $db->prepare('DELETE FROM campaign_watch WHERE accountId=?')->execute([$id]);
+        } else {
+            $db->prepare('INSERT INTO campaign_watch(accountId,currency,revision,limits)
+                VALUES (?,?,?,?) ON CONFLICT(accountId) DO UPDATE SET currency=excluded.currency,
+                    revision=excluded.revision,limits=excluded.limits,latest=NULL')
+                ->execute([$id,$account['currency'],bin2hex(random_bytes(16)),json_encode($limits,JSON_FLAGS)]);
+        }
+        return ['watch'=>campaignWatch($db,$id,$account)];
+    });
+}
+
+function campaignNotifications(PDO $db): array
+{
+    if (!orderTableExists($db,'campaign_watch')) return [];
+    $out = [];
+    foreach (facebookAdsList($db)['accounts'] as $a) {
+        $watch = campaignWatch($db,$a['id'],$a);
+        if ($watch['overBudget'] || !empty($watch['latest']['count'])) {
+            $out[] = ['name'=>$a['name'],'id'=>$a['id'],'currency'=>$a['currency'],'watch'=>$watch];
+        }
+    }
+    return $out;
+}
+
+function campaignWarnings(array $watch, array $row): array
+{
+    $issues = [];
+    if ($watch['minRoas']!==null && $row['roas']!==null && $row['roas']<$watch['minRoas']) $issues[]='roas';
+    if ($watch['maxCpo']!==null && $row['cpo']!==null && $row['cpo']>$watch['maxCpo']) $issues[]='cpo';
+    return $issues;
+}
+
 function campaignReport(PDO $db, string $storage, ?array $body, callable $fetch): array
 {
     if (!metaPixelSecure()) fail(403,'ক্যাম্পেইন রিপোর্টের জন্য HTTPS ব্যবহার করুন।');
@@ -43,17 +184,22 @@ function campaignReport(PDO $db, string $storage, ?array $body, callable $fetch)
     if ($body===null) {
         $accounts = [];
         foreach (facebookAdsList($db)['accounts'] as $acct) {
-            $accounts[] = array_intersect_key($acct,array_flip(['id','name','currency','version','timezone','bdtRate']));
+            $accounts[] = array_intersect_key($acct,array_flip(['id','name','currency','version','timezone','bdtRate']))
+                + ['watch'=>campaignWatch($db,$acct['id'],$acct)];
         }
         return ['accounts'=>$accounts,'today'=>$today];
     }
     $id = $body['accountId'] ?? null;
     $version = $body['version'] ?? null;
-    if (array_diff(array_keys($body),['accountId','version','from','to'])
+    $configure = ($body['action'] ?? null)==='limits';
+    $allowed = $configure ? ['action','accountId','version','revision','budget','minRoas','maxCpo']
+        : ['accountId','version','from','to'];
+    if (array_diff(array_keys($body),$allowed)
         || !is_string($id) || !preg_match('/^[1-9]\d{0,24}$/D',$id)
         || !is_string($version) || !preg_match('/^[a-f0-9]{32}$/D',$version)) {
         fail(422,'সংযুক্ত বিজ্ঞাপন অ্যাকাউন্ট বেছে নিন।');
     }
+    if ($configure) return saveCampaignWatch($db,$id,$version,$body);
     $from = businessDate($body['from'] ?? null,$today);
     $to = businessDate($body['to'] ?? null,$today);
     if ($from>$to || (new \DateTimeImmutable($from))->diff(new \DateTimeImmutable($to))->days>=90) {
@@ -106,9 +252,21 @@ function campaignReport(PDO $db, string $storage, ?array $body, callable $fetch)
         }
         $seen[$after]=true;
     } while (true);
-    if ((facebookAdsRow($db,$id)['version'] ?? '')!==$version) fail(409,'অ্যাকাউন্ট বদলেছে। আবার রিপোর্ট দেখুন।');
-
-    $matches = utmCampaigns($db,$from,$to);
+    // One read snapshot for UTM counts, payments and FIFO costs. Never hold
+    // a database transaction while waiting for Graph.
+    $db->beginTransaction();
+    try {
+        if ((facebookAdsRow($db,$id)['version'] ?? '')!==$version) fail(409,'অ্যাকাউন্ট বদলেছে। আবার রিপোর্ট দেখুন।');
+        $matches = utmCampaigns($db,$from,$to);
+        $costs = new CampaignCosts($db,$from,$to,$rows);
+        $watch = campaignWatch($db,$id,$account);
+        $db->commit();
+    } catch (\Throwable $e) {
+        $db->rollBack();
+        throw $e;
+    }
+    $sum = CampaignCosts::EMPTY;
+    $flagged = [];
     $totals = ['spend'=>0,'clicks'=>0,'impressions'=>0,'purchases'=>null,'value'=>null,'shop'=>null];
     $incomplete = false;
     foreach ($rows as $campaign=>$item) {
@@ -122,11 +280,29 @@ function campaignReport(PDO $db, string $storage, ?array $body, callable $fetch)
                 $totals['shop'][$key] = ($totals['shop'][$key] ?? 0) + $item['shop'][$key];
             }
         }
-        $rows[$campaign] = campaignRatios($item,$aligned ? $rate : null);
+        $rowCosts = $costs->totals[$campaign] ?? CampaignCosts::EMPTY;
+        foreach ($rowCosts as $field=>$value) $sum[$field] += $value;
+        $calculated = campaignProfit(campaignRatios($item,$aligned ? $rate : null),$rowCosts);
+        $calculated['warnings'] = campaignWarnings($watch,$calculated);
+        if ($calculated['warnings']) {
+            $flagged[] = array_intersect_key($calculated,array_flip(['id','name','roas','cpo','warnings']));
+        }
+        $rows[$campaign] = $calculated;
     }
     if ($incomplete) $totals['value']=null;
     $totals['spend']=round($totals['spend'],8);
+    $checkedAt = gmdate('c');
+    if ($watch['minRoas']!==null || $watch['maxCpo']!==null) {
+        // Store only the most recent completed evaluation. Settings changes or
+        // disconnects cannot resurrect a stale result while requests overlap.
+        $latest = compact('from','to','checkedAt') + ['count'=>count($flagged),'items'=>array_slice($flagged,0,5)];
+        $save = $db->prepare('UPDATE campaign_watch SET latest=? WHERE accountId=? AND revision=?
+            AND EXISTS(SELECT 1 FROM facebook_ads_accounts WHERE account_id=? AND version=?)');
+        $save->execute([json_encode($latest,JSON_FLAGS),$id,$watch['revision'],$id,$version]);
+        if (!$save->rowCount()) fail(409,'বিজ্ঞাপনের তথ্য বদলেছে। পেজ রিফ্রেশ করুন।');
+        $watch['latest'] = $latest;
+    }
     return ['from'=>$from,'to'=>$to,'accountId'=>$id,'currency'=>$account['currency'],
-        'timezone'=>$account['timezone'],'aligned'=>$aligned,'rate'=>$rate,'checkedAt'=>gmdate('c'),
-        'totals'=>campaignRatios($totals,$aligned ? $rate : null),'rows'=>array_values($rows)];
+        'timezone'=>$account['timezone'],'aligned'=>$aligned,'rate'=>$rate,'checkedAt'=>$checkedAt,'watch'=>$watch,
+        'totals'=>campaignProfit(campaignRatios($totals,$aligned ? $rate : null),$sum),'rows'=>array_values($rows)];
 }

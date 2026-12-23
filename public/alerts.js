@@ -123,6 +123,11 @@ function mountAlerts(container) {
       <small id="alertHint" role="status"></small>
     </section>
     <section class="box alert-options" id="pushPanel"></section>
+    <section class="box" id="alertCampaigns" hidden>
+      <div class="row between"><h2>বিজ্ঞাপনের সতর্কতা</h2>
+        <button type="button" data-view="campaigns">ক্যাম্পেইন রিপোর্ট ${icon('right')}</button></div>
+      <div id="alertCampaignRows"></div>
+    </section>
     <section class="box alert-panel">
       <div class="row between">
         <h2>না পড়া <span id="alertUnread" aria-live="polite">…</span></h2>
@@ -187,6 +192,10 @@ function mountAlerts(container) {
 
   function render(data) {
     current = data;
+    const campaigns=data.adWarnings || [];
+    find('#alertCampaigns').hidden=!campaigns.length;
+    find('#alertCampaignRows').innerHTML=campaigns.map(a=>
+      `<h3>${esc(a.name)} · ${esc(a.id)}</h3>${campaignAlertSummary(a.watch,a.currency)}`).join('');
     find('#alertUnread').textContent = bn(data.unread);
     find('#alertReadAll').disabled = !data.unread;
     find('#alertChanged').hidden = true;

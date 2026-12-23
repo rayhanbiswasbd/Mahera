@@ -44,8 +44,11 @@ function exerciseMetaPixel(Closure $guest, Closure $admin, string $temp): void
         && !str_contains(json_encode([$stored,$state,$html]),$token) && !str_contains($html,$stored)
         && $state['hasToken'] && $state['enabled'] && $calls()===[], 'Encrypted settings and no event on save');
     check(str_contains($html,'"metaPurchase":{"pixelId":"'.$id.'","capi":true}')
-        && !str_contains($guest('/'),'"metaPurchase"') && $guest('/api/site')===$catalog
-        && !str_contains(json_encode($admin('/api/admin/site')),$id), 'Only eligible checkout exposes public destination');
+        && str_contains($guest('/'),'"metaPurchase":{"pixelId":"'.$id.'","capi":true}')
+        && !str_contains($guest('/order/track'),'"metaPurchase"') && $guest('/api/site')===$catalog
+        && !str_contains(json_encode($admin('/api/admin/site')),$id), 'Only public store and product pages expose the configured Pixel ID');
+    check(!str_contains($guest('/'),$token) && !str_contains($guest('/admin'),'"metaPurchase"')
+        && !str_contains($guest('/order/track'),$id),'No secret, private order lookup or admin Pixel exposure');
     $guest('/api/order',['total'=>1]+$order($choice),409);
     foreach ([[],['consent'=>1]+$choice,['pixelId'=>'9999999']+$choice,['capi'=>false]+$choice] as $invalid) {
         $receipt = $guest('/api/order',$order($invalid));
@@ -99,5 +102,6 @@ function exerciseMetaPixel(Closure $guest, Closure $admin, string $temp): void
     $admin($path,$remove,403,false);
     check($admin($path,$remove)===$empty && $admin($path)===$empty && !str_contains($guest($product),'"metaPurchase"'),
         'Owner disconnect clears destination, token and status');
+    check(!str_contains($guest('/'),'"metaPurchase"'),'Home Pixel removed on disconnect');
     $admin($path,$remove,409);
 }

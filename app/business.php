@@ -86,6 +86,7 @@ function businessEntries(PDO $db): \Generator
 // consistent snapshot without exposing addresses, phones or customer notes.
 function businessOrders(PDO $db): \Generator
 {
+    $partial = orderTableExists($db,'partial_deliveries');
     $manual = orderTableExists($db,'manual_orders');
     $courier = orderTableExists($db,'steadfast_shipments');
     $dates = orderTableExists($db,'business_dates');
@@ -106,13 +107,16 @@ function businessOrders(PDO $db): \Generator
         'ORDER BY o.rowid';
     foreach ($db->query($sql) as $row) {
         $row['manual'] = $row['manual'] ? json_decode($row['manual'],true,16,JSON_THROW_ON_ERROR) : null;
+        if ($partial && $row['status']==='partial' && ($settled=partialSettlement($db,$row['id']))) {
+            $row = projectPartial($row,$settled);
+        }
         yield $row;
     }
 }
 
 // Cost only units already received by that Dhaka day. Within a day, receipts
 // precede adjustments and sales. Future purchases never price an earlier sale.
-function costMovements(array &$stock, array $movements, array &$summary, string $from, string $to, callable $record, ?ProductCosts $products = null): void
+function costMovements(array &$stock, array $movements, array &$summary, string $from, string $to, callable $record, ProductCosts|CampaignCosts|ReturnDamages|null $products = null): void
 {
     foreach ($movements as $sku=>$events) {
         ksort($events);
@@ -130,7 +134,9 @@ function costMovements(array &$stock, array $movements, array &$summary, string 
             }
             ksort($groups);
             foreach ($groups as $lines) {
-                foreach ($lines as [$quantity,$price,$bucket,$source,$damage]) {
+                foreach ($lines as $movement) {
+                    [$quantity,$price,$bucket,$source,$damage] = $movement;
+                    $orderId = $movement[5] ?? null;
                     $balance = $item['onHand'];
                     $inRange = $day >= $from && $day <= $to;
                     if ($bucket==='return') {
@@ -139,8 +145,12 @@ function costMovements(array &$stock, array $movements, array &$summary, string 
                         $skip = max(0,-$balance);
                         for ($i=0;$i<$quantity+$damage;$i++) {
                             $cost = $issued[$source]->dequeue();
-                            if ($i >= $quantity) continue;
-                            if ($inRange) $products?->add($item,'recovery',$cost ?? 0);
+                            if ($i >= $quantity) {
+                                // A damaged return keeps the FIFO cost of the exact sale lot.
+                                if ($products instanceof ReturnDamages) $products->damage($orderId,$item,$cost);
+                                continue;
+                            }
+                            if ($inRange) $products?->add($item,'recovery',$cost ?? 0,$orderId);
                             if ($cost===null) $record($day,'returnIssues');
                             else $record($day,'recovery',$cost);
                             if ($i >= $skip) $lots->enqueue([1,$cost]);
@@ -176,8 +186,11 @@ function costMovements(array &$stock, array $movements, array &$summary, string 
                     $record($day,$bucket,$value);
                     if ($remaining) $record($day,'missing',$remaining);
                     if ($inRange) {
-                        $products?->add($item,$bucket,$value);
-                        if ($remaining) $products?->add($item,'missing',$remaining);
+                        if ($bucket==='loss' && $products instanceof ReturnDamages) {
+                            $products->damage($orderId,$item,$remaining ? null : $value);
+                        }
+                        $products?->add($item,$bucket,$value,$orderId);
+                        if ($remaining) $products?->add($item,'missing',$remaining,$orderId);
                         $missing += $remaining;
                         if ($remaining) $firstMissing ??= $day;
                     }
@@ -207,7 +220,7 @@ function businessProfit(array $summary): ?int
 }
 
 // Optional dashboard dates share the ledger and FIFO scan even across the month boundary.
-function businessReport(PDO $db, array $filters, bool $overview = false, ?array &$daily = null, ?ProductCosts $products = null): array
+function businessReport(PDO $db, array $filters, bool $overview = false, ?array &$daily = null, ProductCosts|CampaignCosts|ReturnDamages|null $products = null): array
 {
     if (array_diff(array_keys($filters),['from','to'])) fail(422,'হিসাবের ফিল্টার যাচাই করুন।');
     $today = businessToday();
@@ -254,8 +267,9 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
                 $stock[$sku]['threshold'] = $entry['threshold'];
                 continue;
             }
+            $stock[$sku]['managed'] = true;
             $quantity = $entry['quantity'];
-            $movements[$sku][$day][$quantity > 0 ? 0 : 1][] = [$quantity,$entry['unitCost'] ?? 0,'loss',null,0];
+            $movements[$sku][$day][$quantity > 0 ? 0 : 1][] = [$quantity,$entry['unitCost'] ?? 0,'loss',null,0,null];
             if ($inRange && $kind === 'purchase') $summary['purchases'] += $entry['amount'];
             // Entries arrive in ascending journal ID, so equal dates favor
             // the later entry. Back-dated purchases may belong in either slot.
@@ -282,7 +296,7 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
         if (!$cases && !$reserved && !$delivered && $status !== 'lost' && !isset($payments[$id])) continue;
         $products?->order($row,$cases,$payments[$id]['periodFees'] ?? 0,$from,$to);
         foreach ($cases as $case) {
-            if ($case['orderStatus']!==$status) $statusMismatches++;
+            if ($case['orderStatus']!==(isset($row['partialLosses']) ? 'partial' : $status)) $statusMismatches++;
             // A shop refund reduces a recognized sale only. It never changes
             // the amount collected by the courier on the original delivery.
             if ($delivered) $record($case['day'],'refunds',$case['refund']);
@@ -316,10 +330,11 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
             $stock[$sku] ??= stockItem($line);
             $stock[$sku]['tracked'] = true;
             if ($bucket==='reserve') $stock[$sku]['reserved'] += $units;
-            else $movements[$sku][$date][$group][] = [$units,0,$bucket,$source,$damage];
+            else $movements[$sku][$date][$group][] = [$units,0,$bucket,$source,$damage,$id];
         }
     }
     costMovements($stock,$movements,$summary,$from,$to,$record,$products);
+    if (stockControlEnabled($db)) reserveNewStock($db,$stock);
     foreach ($stock as &$item) {
         $item['available'] = $item['onHand'] - $item['reserved'];
         $item['low'] = $item['tracked'] && $item['available'] <= $item['threshold'];
@@ -383,11 +398,13 @@ function ledgerPayment(PDO $db, array $body, string $day): array
     $find->execute([$orderId]);
     $row = $find->fetch();
     if (!$row) fail(422,'অর্ডার পাওয়া যায়নি।');
-    if ($row['status'] !== 'delivered') fail(409,'শুধু ডেলিভারি হওয়া অর্ডারের টাকা জমা করা যাবে।');
+    $settled = $row['status']==='partial' ? partialSettlement($db,$orderId) : null;
+    if ($settled) $row['total'] = $settled['total'];
+    if (!$settled && $row['status'] !== 'delivered') fail(409,'শুধু ডেলিভারি হওয়া অর্ডারের টাকা জমা করা যাবে।');
     $delivery = $row['placed'];
     if (orderTableExists($db,'business_dates')) {
-        $find = $db->prepare("SELECT day FROM business_dates WHERE orderId=? AND status='delivered'");
-        $find->execute([$orderId]);
+        $find = $db->prepare("SELECT day FROM business_dates WHERE orderId=? AND status=?");
+        $find->execute([$orderId,$row['status']]);
         $delivery = $find->fetchColumn() ?: $delivery;
     }
     if ($day < $delivery) fail(422,'পেমেন্টের তারিখ ডেলিভারির আগে হতে পারে না।');
@@ -421,6 +438,11 @@ function checkStockReduction(PDO $db, string $sku, string $date, int $units): vo
             if ($bucket==='reserve') $reserved += $quantity;
             else $changes[$day] = ($changes[$day] ?? 0) + $quantity;
         }
+    }
+    if (stockControlEnabled($db)) {
+        $held = [$sku=>['managed'=>true,'reserved'=>0]];
+        reserveNewStock($db,$held);
+        $reserved += $held[$sku]['reserved'];
     }
     ksort($changes);
     $balance = 0;
@@ -502,12 +524,20 @@ function appendBusinessEntry(PDO $db, array $body): array
     $entry = compact('kind','date','note');
     if ($kind === 'void') {
         $id = ledgerNumber($body,'entryId',1,PHP_INT_MAX);
-        $find = $db->prepare('SELECT e.reverses, v.id AS cancelled FROM business_entries e
+        $find = $db->prepare('SELECT e.reverses, e.payload, v.id AS cancelled FROM business_entries e
             LEFT JOIN business_entries v ON v.reverses=e.id WHERE e.id=?');
         $find->execute([$id]);
         $source = $find->fetch();
         if (!$source || $source['reverses'] !== null) fail(422,'বাতিল করার এন্ট্রি সঠিক নয়।');
         if ($source['cancelled'] !== null) fail(409,'এই এন্ট্রি আগেই বাতিল হয়েছে।');
+        // A reversal removes stock on the source date, even if it was the
+        // last record marking this SKU as managed. Protect existing holds.
+        if (stockControlEnabled($db)) {
+            $posted = json_decode($source['payload'],true,16,JSON_THROW_ON_ERROR);
+            if (($posted['quantity'] ?? 0) > 0) {
+                checkStockReduction($db,$posted['sku'],$posted['date'],$posted['quantity']);
+            }
+        }
         $entry['entryId'] = $id;
     } elseif ($kind === 'expense') {
         if (!in_array($body['category'] ?? null,EXPENSE_CATEGORIES,true)) fail(422,'খরচের খাত বাছাই করুন।');

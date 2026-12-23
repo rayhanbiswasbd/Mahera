@@ -1,0 +1,11 @@
+#business .sc-policy {display:grid;gap:8px;padding:var(--biz-pad,16px);line-height:1.55}
+.sc-policy h2 {font-size:1.05rem}
+.sc-policy small {color:var(--muted)}
+.sc-policy [role=status] {color:var(--dark);font-size:.94rem}
+#scToggle {min-height:44px;min-width:110px}
+#scToggle[aria-checked=true] {background:#07674f;color:white;border-color:#07674f}
+.sc-availability {font-size:.94rem;padding:7px 11px;border-radius:8px;background:#ebfaf3;color:#116248;margin-block:8px}
+.sc-availability.sc-sold {color:#8f2840;background:#fff1f2}
+.sc-out {text-decoration:line-through;opacity:.62}
+.pd-submit[aria-disabled=true],a[href="#order"][aria-disabled=true],.catalog .btn.sc-empty {opacity:.7;filter:grayscale(.85)}
+.pd-submit[aria-disabled=true],a[href="#order"][aria-disabled=true] {cursor:not-allowed}

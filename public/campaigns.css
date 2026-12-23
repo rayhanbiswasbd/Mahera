@@ -54,3 +54,35 @@
   #campaignFilter {grid-template-columns:minmax(0,1fr)}
   #campaigns .cr-controls select {flex:1 1 100%;width:100%}
 }
+
+.cr-watch {margin-top:12px;border-top:1px solid var(--line);padding-top:6px}
+.cr-watch summary,.cr-profit summary {cursor:pointer;font-weight:600;color:var(--dark);padding:11px 0}
+.cr-watch summary small {margin-left:6px;background:var(--tint);color:var(--accent);border-radius:8px;padding:3px 7px}
+.cr-watch p,.cr-explain {font-size:.91rem;color:var(--muted);margin-block:5px}
+#crSaved:not(:empty) {color:var(--dark);font-weight:600}
+#crLimits {display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end;margin:10px 0}
+#crLimits label {display:block;min-width:0}
+#crLimits span {color:var(--muted);font-weight:400;font-size:.86rem}
+#crLimits input {margin-top:4px}
+.cr-alert {overflow-wrap:anywhere}
+.cr-alert p {margin-bottom:3px}
+.cr-alert ul {margin:5px 0 0;padding-inline-start:19px}
+#crWarnings:not(:empty) {margin-top:8px}
+#alertCampaigns {overflow-wrap:anywhere}
+#alertCampaigns h3 {margin:12px 0 6px}
+.cr-profit {background:#f6f8ff;border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.cr-profit summary b {margin-left:12px;font-size:1.05rem}
+.cr-profit small {display:block;color:#814300;margin-bottom:10px}
+.cr-pos {color:#00674f}
+.cr-neg {color:#ad1839}
+.cr-profit dl {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:0 0 12px;gap:8px}
+.cr-profit dt {font-size:.88rem;color:var(--muted)}
+.cr-profit dd {font-weight:600;margin:0}
+@container cr (max-width:720px) {
+  #crLimits,.cr-profit dl {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #crLimits button {grid-column:span 2}
+}
+@container cr (max-width:380px) {
+  #crLimits {grid-template-columns:minmax(0,1fr)}
+  #crLimits button {grid-column:auto}
+}

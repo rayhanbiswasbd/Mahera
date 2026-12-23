@@ -7,6 +7,8 @@ const money = n => '৳' + bn(n);
 const esc = text => String(text ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'})[c]);
 const icons = {
+  partial:'M3 7l9-4 9 4-9 5-9-5zm0 0v10l9 5 9-5V7M12 12v10M7 5l9 5v5',
+  returnAnalytics:'M3 3v17h18M7 16v-4m5 4V8m5 8v-5m4-8-5 4-4-3-5 4',
   campaigns:'M3 3v17h18M7 15l4-5 4 3 6-8m-5 0h5v5',
   utm:'M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2m3 6a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2',
   productProfit:'M3 7l9-5 9 5-9 5zM3 7v10l9 5V12m9-5v5m-5 9 6-6m-5 0h5v5',
@@ -81,7 +83,8 @@ const sections = {
   ...reportPages,
   ...businessPages,
   dashboard:'ড্যাশবোর্ড', facebookAds:'Facebook Ads', metaPixel:'Pixel ও CAPI',
-  campaigns:'ক্যাম্পেইন রিপোর্ট', utm:'UTM ট্র্যাকিং', productProfit:'পণ্যভিত্তিক লাভ', backups:'ব্যাকআপ ও রিস্টোর', orders:'অর্ডার', manual:'নতুন অর্ডার', products:'পণ্য', steadfast:'Steadfast কুরিয়ার', fraud:'ফ্রড চেক', home:'হোমপেজ', detail:'পণ্যের পেজ', slides:'স্লাইড সেটিংস', contact:'রিভিউ ও যোগাযোগ',
+  campaigns:'ক্যাম্পেইন রিপোর্ট', utm:'UTM ট্র্যাকিং', productProfit:'পণ্যভিত্তিক লাভ', backups:'ব্যাকআপ ও রিস্টোর',
+  partial:'আংশিক ডেলিভারি', returnAnalytics:'রিটার্ন ও বাতিলের রিপোর্ট', orders:'অর্ডার', manual:'নতুন অর্ডার', products:'পণ্য', steadfast:'Steadfast কুরিয়ার', fraud:'ফ্রড চেক', home:'হোমপেজ', detail:'পণ্যের পেজ', slides:'স্লাইড সেটিংস', contact:'রিভিউ ও যোগাযোগ',
   checkout:'অর্ডার ফর্ম', site:'সাইট ও ব্র্যান্ড', password:'পাসওয়ার্ড'
 };
 const statuses = {new:'নতুন', confirmed:'নিশ্চিত', shipped:'পাঠানো হয়েছে', delivered:'ডেলিভারি হয়েছে', cancelled:'বাতিল', partial:'আংশিক ডেলিভারি', preorder:'প্রি-অর্ডার',
@@ -218,6 +221,7 @@ const pagePaths = {
   fulfillment:'/admin/orders', orders:'/admin/all-orders', products:'/admin/products',
   steadfast:'/admin/steadfast', fraud:'/admin/fraud-check', facebookAds:'/admin/facebook-ads', metaPixel:'/admin/meta-pixel',
   campaigns:'/admin/campaigns', utm:'/admin/utm', productProfit:'/admin/product-profit', backups:'/admin/backups',
+  partial:'/admin/partial', returnAnalytics:'/admin/return-analytics',
   home:'/admin/home', detail:'/admin/product-page',
   slides:'/admin/slides', contact:'/admin/contact', checkout:'/admin/checkout',
   site:'/admin/site', password:'/admin/password'
@@ -256,7 +260,7 @@ function showPage(page, index = -1, nextSearch = null) {
   notice.hidden = true;
   editing = index;
   dirty = false;
-  draft = reportPages[view] || businessPages[view] || ['dashboard','orders','manual','password','steadfast','fraud','facebookAds','metaPixel','campaigns','utm','productProfit','backups'].includes(view)
+  draft = reportPages[view] || businessPages[view] || ['dashboard','orders','manual','password','steadfast','fraud','facebookAds','metaPixel','campaigns','utm','productProfit','backups','partial','returnAnalytics'].includes(view)
     ? null : structuredClone(saved);
   renderPage(view==='returns' ? nextSearch?.orderId : undefined, view==='manual' ? nextSearch?.repeatOrder : undefined);
   window.scrollTo(0,0);
@@ -371,7 +375,7 @@ function renderPage(returnOrderId = '', repeatOrder) {
         ${sidebarLink('orders')}
         <span class="nav-caption">ব্যবস্থাপনা</span>
         ${sidebarGroup('catalog','পণ্য ও অফার','products',['products','coupons'])}
-        ${sidebarGroup('delivery','কুরিয়ার ও রিটার্ন','steadfast',['steadfast','returns','fraud'])}
+        ${sidebarGroup('delivery','কুরিয়ার ও রিটার্ন','steadfast',['steadfast','partial','returns','returnAnalytics','fraud'])}
         ${sidebarGroup('reports','রিপোর্ট ও গ্রাহক','sales',['sales','customers','facebookAds','campaigns','utm','metaPixel'])}
         ${sidebarGroup('accounts','স্টক ও হিসাব','wallet',[...Object.keys(businessPages),'productProfit'])}
         ${sidebarGroup('settings','দোকানের সেটিংস','site',['home','detail','slides','contact','checkout','site','backups'])}
@@ -396,6 +400,8 @@ function renderPage(returnOrderId = '', repeatOrder) {
       </div></header>
       <main id="main" class="content" tabindex="-1">${draft ? '<form id="editor" class="stack"></form>' :
         view==='notifications' ? '<div id="alerts"></div>' :
+        view==='partial' ? '<div id="partial"></div>' :
+        view==='returnAnalytics' ? '<div id="returnAnalytics"></div>' :
         view==='campaigns' ? '<div id="campaigns"></div>' :
         view==='utm' ? '<div id="utm"></div>' :
         view==='productProfit' ? '<div id="productProfit"></div>' :
@@ -422,6 +428,8 @@ function renderPage(returnOrderId = '', repeatOrder) {
     site:saved, revision, onCreate:createFromAdmin, onFraud:showFraud, repeatOrder
   });
   syncAlerts('owner');
+  if (view==='partial') mountPartial(document.getElementById('partial'));
+  if (view==='returnAnalytics') mountReturnAnalytics(document.getElementById('returnAnalytics'));
   if (view==='campaigns') mountCampaigns(document.getElementById('campaigns'));
   if (view==='utm') mountUtm(document.getElementById('utm'));
   if (view==='productProfit') mountProductProfit(document.getElementById('productProfit'));
@@ -1966,7 +1974,7 @@ async function authenticate(form, values) {
 app.addEventListener('submit', e => {
   e.preventDefault();
   const form = e.target;
-  if (form.id === 'advanceForm' || form.id === 'manualForm' || form.closest('#business,#alerts,#insights,#coupons,#returns,#fraudPage,#facebookAds,#metaPixel,#campaigns,#utm,#productProfit,#backups')) return;
+  if (form.id === 'advanceForm' || form.id === 'manualForm' || form.closest('#business,#alerts,#insights,#coupons,#returns,#fraudPage,#facebookAds,#metaPixel,#campaigns,#utm,#productProfit,#backups,#partial,#returnAnalytics')) return;
   if (form.id === 'owDayForm') return navigate('orders',-1,workSearch('scheduledDay',form.querySelector('input').value));
   if (form.id === 'orderDetails') return run(()=>saveOrderDetails(form));
   if (form.id === 'editor') {

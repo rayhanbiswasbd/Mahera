@@ -383,6 +383,7 @@ function placeOrder(PDO $db, array $body, ?string &$createdPhone = null): array
         if ($body['total'] !== $total) {
             fail(409, 'অর্ডারের মোট মূল্য মিলছে না। পেজ রিলোড করে আবার চেষ্টা করুন।');
         }
+        requireAvailableStock($db,[['slug'=>$product['slug'],'variant'=>$variant['name'],'size'=>$size,'quantity'=>$qty]]);
         $id = 'MH-' . strtoupper(bin2hex(random_bytes(6)));
         $db->prepare('INSERT INTO orders
             (id, requestId, fingerprint, createdAt, slug, product, variant, size, quantity,
@@ -436,6 +437,7 @@ function dashboard(PDO $db): array
                 $deliveredValue = (int)$row['value'];
             }
         }
+        $deliveredValue += partialSales($db);
         $daily = $db->prepare("SELECT date(createdAt, '+6 hours') AS day, COUNT(*) AS n
             FROM orders WHERE createdAt >= ? AND createdAt < ? GROUP BY day");
         $daily->execute([gmdate('c', $first->getTimestamp()), gmdate('c', $today->modify('+1 day')->getTimestamp())]);
@@ -569,6 +571,7 @@ function reviewOrders(PDO $db, array $body): array
             }
             // Repeating a cancellation must not move it into the approved list.
             if ($action === 'cancelled' && $current['status'] === 'cancelled') continue;
+            checkReopenedStock($db,$id,$current['status'],REVIEW_TARGETS[$action] ?? 'new');
             $move->execute([REVIEW_TARGETS[$action] ?? 'new', $id]);
             $stage = in_array($action, REVIEW_STAGES, true) ? $action : null;
             if ($action === 'cancelled' && $current['status'] === 'new') $stage = 'cancelled';
@@ -763,6 +766,8 @@ function updateStatus(PDO $db, array $body): array
             if ($version !== $body['version']) fail(409, 'অর্ডার বদলেছে। রিফ্রেশ করে আবার চেষ্টা করুন।');
         }
         if ($status !== $body['status']) {
+            if ($status==='partial' && partialSettlement($db,$body['id'])) fail(409,'আগে আংশিক ডেলিভারির হিসাব খুলুন।');
+            checkReopenedStock($db,$body['id'],$status,$body['status']);
             $db->prepare('UPDATE orders SET status=? WHERE id=?')->execute([$body['status'],$body['id']]);
             recordBusinessDate($db,$body['id'],$body['status']);
             recordOrderHistory($db,$body['id'],'admin',$status,$body['status']);
@@ -916,6 +921,8 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         '/api/admin/facebook-ads' => ['GET','POST'],
         '/api/admin/meta-pixel' => ['GET','POST'],
         '/api/admin/campaigns' => ['GET','POST'], '/api/admin/utm' => ['POST'],
+        '/api/admin/partial' => ['GET','POST'], '/api/admin/stock-control' => ['GET','POST'],
+        '/api/admin/return-analytics' => ['GET'],
         '/api/admin/product-profit' => ['GET'], '/api/admin/backups' => ['GET','POST'],
         '/api/admin/alerts' => ['GET','POST'],
         '/api/admin/push' => ['POST'], '/api/admin/customer-tools' => ['POST'],
@@ -1008,6 +1015,9 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
     if ($method === 'POST' && !hash_equals($session['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
         fail(403, 'সেশনটি আর বৈধ নয়। পেজ রিলোড করে আবার চেষ্টা করুন।');
     }
+    if ($path === '/api/admin/partial') return partialDelivery($db,$method==='POST' ? requestBody() : null);
+    if ($path === '/api/admin/stock-control') return stockControl($db,$method==='POST' ? requestBody() : null);
+    if ($path === '/api/admin/return-analytics') return returnAnalytics($db,$_GET);
     if ($path === '/api/dashboard') automaticBackup($db,$storage);
     if ($path === '/api/admin/backups') {
         return manageBackups($db,$storage,$method==='POST' ? requestBody() : null);
@@ -1086,6 +1096,9 @@ require_once __DIR__ . '/campaigns.php';
 require_once __DIR__ . '/utm.php';
 require_once __DIR__ . '/product_profit.php';
 require_once __DIR__ . '/backups.php';
+require_once __DIR__ . '/stock_control.php';
+require_once __DIR__ . '/partial.php';
+require_once __DIR__ . '/return_analytics.php';
 require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/reconciliation.php';
 require_once __DIR__ . '/push.php';

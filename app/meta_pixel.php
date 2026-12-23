@@ -18,13 +18,14 @@ function metaPixelRow(PDO $db): ?array
     return $db->query('SELECT * FROM meta_pixel WHERE id=1')->fetch(PDO::FETCH_ASSOC) ?: null;
 }
 
-// Expose the destination and the scope of the opt-in only on an active product checkout.
+// Only expose a valid public destination and the scope of checkout consent to storefront pages.
 function metaPixelPublic(PDO $db): ?array
 {
     if (!metaPixelSecure() || !orderTableExists($db,'meta_pixel')) return null;
     $row = $db->query('SELECT pixel_id, token IS NOT NULL AS capi FROM meta_pixel WHERE id=1 AND enabled=1')
         ->fetch(PDO::FETCH_ASSOC);
-    return $row ? ['pixelId'=>$row['pixel_id'], 'capi'=>(bool)$row['capi']] : null;
+    if (!$row || !preg_match('/^[1-9]\d{4,24}$/D',$row['pixel_id'])) return null;
+    return ['pixelId'=>$row['pixel_id'], 'capi'=>(bool)$row['capi']];
 }
 
 function metaPixelState(?array $row): array

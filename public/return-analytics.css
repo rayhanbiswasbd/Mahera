@@ -1,0 +1,33 @@
+#returnAnalytics {display:grid;gap:14px;container:ra / inline-size;overflow-wrap:anywhere}
+#returnAnalytics :is(button,summary,input,select) {min-height:44px}
+#returnAnalytics :is(label,input,select) {min-width:0;max-width:100%;font-size:16px}
+#returnAnalytics :is(select,input) {width:100%}
+#raData:not([hidden]) {display:grid;gap:14px;min-width:0}
+#returnAnalytics h2 {font-size:1.26rem}
+.ra-panel,#raStats>div {min-width:0;background:white;border:1px solid var(--line);padding:16px;border-radius:14px}
+#raDates,.ra-tools,#raStats,#raCosts,.ra-item {display:grid;gap:12px;align-items:center;grid-template-columns:repeat(4,minmax(0,1fr))}
+#raDates {grid-template-columns:1fr 1fr auto;align-items:end}
+#raStats,#raCosts {align-items:stretch}
+#raStats>div:nth-child(2) {background:#fff6e8;color:#93400d}
+#raStats>div:last-child {background:#fff1f3;color:#a61f47}
+#raStats strong,#raCosts strong,.ra-item strong {display:block;font-size:1.16rem}
+#raTabs {display:flex;flex-wrap:wrap;gap:7px}
+#raTabs button[aria-pressed=true] {background:var(--tint);color:var(--dark);border-color:var(--accent)}
+#raPending:not(:empty) {margin-top:10px;color:#93400d}
+.ra-tools {margin-block:14px;grid-template-columns:minmax(0,1fr) 230px}
+.ra-item {border-top:1px solid var(--line);padding-block:14px;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr));align-items:start}
+.ra-item h3 {font-size:1rem}
+#returnAnalytics summary {cursor:pointer;color:var(--dark);font-weight:600;padding-block:10px}
+#returnAnalytics details p {line-height:1.6;margin-block:8px}
+@container ra (max-width:660px) {
+  .ra-item {grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+  .ra-item>div:first-child,#raDates button {grid-column:1/-1}
+  #raDates,#raStats,#raCosts {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .ra-tools {grid-template-columns:minmax(0,1fr)}
+  .ra-panel,#raStats>div {padding:12px}
+  #raTabs button {flex:1 0 auto;padding-inline:9px}
+}
+@container ra (max-width:365px) {
+  #raDates {grid-template-columns:minmax(0,1fr)}
+  .ra-item {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

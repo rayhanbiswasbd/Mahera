@@ -25,6 +25,10 @@ async function campaigns(page,device,tmp,password) {
     await page.evaluate(async ()=>{
       const {site,revision}=await api('site');
       const p=site.products[0],v=p.variants[0];
+      const {stock,today}=await api('admin/business');
+      const item=stock.find(line=>line.slug===p.slug && line.variant===v.name && line.size===(v.needsSize?p.sizes[0]:''));
+      await api('admin/business',{kind:'purchase',date:today,requestId:'67890123456789012345678901234567',
+        sku:item.sku,quantity:3,unitCost:400,supplier:'Fixture'});
       const order=await api('order',{requestId:'12345678901234567890123456789012',revision,slug:p.slug,
         variant:0,size:v.needsSize?p.sizes[0]:'',quantity:3,zone:'outside',total:v.price*3+site.outsideFee,
         name:'Private buyer',address:'Private address',phone:'01700000000',
@@ -35,12 +39,26 @@ async function campaigns(page,device,tmp,password) {
   await page.reload();
   await f('#campaignFilter').waitFor();
   assert.equal(await f('[data-cr-range="7"]').getAttribute('aria-pressed'),'true');
+
+  await f('.cr-watch summary').press('Enter');
+  await f('#crLimits [name=budget]').fill('১০');
+  await f('#crLimits [name=minRoas]').fill('4.4');
+  await f('#crLimits [name=maxCpo]').fill('5');
+  await f('#crLimits button').tap();
+  await f('#crSaved').filter({hasText:'সীমা সেভ হয়েছে'}).waitFor();
+  assert.match(await f('#crWarnings').innerText(),/দৈনিক বাজেট ছাড়িয়েছে/);
+  await f('.cr-watch summary').press('Enter');
   await f('#campaignFilter [type=submit]').press('Enter');
   await f('.cr-row').first().waitFor();
   assert.equal(await f('.cr-row').count(),3);
   assert.deepEqual(await f('.cr-stats strong').allInnerTexts(),['৭০ USD','১২','২৮০ USD','৪×','৫.৮৩ USD']);
   assert.match(await f('.cr-summary .cr-shop').innerText(),/ডেলিভারি ১/);
   assert.equal(await f('.cr-row reach').count(),0);
+  assert.match(await f('#crWarnings').innerText(),/১টি ক্যাম্পেইন/);
+  await f('.cr-row .cr-profit summary').first().press('Enter');
+  assert.match(await f('.cr-row .cr-profit').first().innerText(),/১,২০০/);
+  await f('.cr-row .cr-profit summary').first().press('Enter');
+  await f('.cr-watch summary').press('Enter');
   for (const width of [320,390,768,1024,1350]) {
     await page.setViewportSize({width,height:960});
     await page.evaluate(()=>{scrollTo(0,0);return document.fonts.ready;});
@@ -68,6 +86,12 @@ async function campaigns(page,device,tmp,password) {
   await f('[data-cr-range="1"]').tap();
   assert.equal(await f('.cr-row').count(),0);
   assert.equal(await f('#campaignFilter [name=from]').inputValue(),await f('#campaignFilter [name=to]').inputValue());
+  await page.goto('/admin/notifications');
+  await f('#alertCampaigns').waitFor();
+  assert.match(await f('#alertCampaigns').innerText(),/দৈনিক বাজেট ছাড়িয়েছে/);
+  await f('#alertCampaigns [data-view=campaigns]').tap();
+  await f('#campaignFilter').waitFor();
+  assert.equal(await f('#crLimits [name=budget]').inputValue(),'10');
   await ads({action:'disconnect',version:account.version});
 }
 

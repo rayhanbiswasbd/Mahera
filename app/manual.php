@@ -279,6 +279,7 @@ function createManualOrder(PDO $db, array $body): array
         }
         $due = $details['due'] = $total - $details['advance'];
         $id = 'MH-' . strtoupper(bin2hex(random_bytes(6)));
+        if ($status!=='preorder') requireAvailableStock($db,$details['items']);
         $first = $details['items'][0];
         $title = $first['product'];
         if (count($lines) > 1) {
