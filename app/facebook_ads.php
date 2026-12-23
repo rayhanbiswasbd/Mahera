@@ -5,8 +5,8 @@ namespace Mahera;
 
 use PDO;
 
-// Two read-only calls. Never pass credentials in the URL or expose Graph errors/paging URLs.
-function facebookAdsHttp(string $id, #[\SensitiveParameter] string $token, bool $insights, array $range = []): array
+// Read-only account, daily and campaign reports. Never pass credentials in the URL or expose Graph errors/paging URLs.
+function facebookAdsHttp(string $id, #[\SensitiveParameter] string $token, bool $insights, array $range = [], ?string $campaignCursor = null): array
 {
     if (!extension_loaded('curl')) fail(503, 'সার্ভারে PHP cURL চালু করুন।');
     $path = $insights
@@ -16,15 +16,24 @@ function facebookAdsHttp(string $id, #[\SensitiveParameter] string $token, bool 
             'fields'=>'account_id,spend,impressions,clicks,date_start,date_stop,actions',
         ], '', '&', PHP_QUERY_RFC3986)
         : '?fields=id,name,currency,timezone_name';
+    if ($campaignCursor!==null) {
+        $params = [
+            'level'=>'campaign', 'time_range'=>json_encode($range,JSON_THROW_ON_ERROR), 'limit'=>100,
+            'fields'=>'account_id,account_currency,campaign_id,campaign_name,date_start,date_stop,spend,impressions,clicks,actions,action_values',
+        ];
+        if ($campaignCursor!=='') $params['after']=$campaignCursor;
+        $path = '/insights?'.http_build_query($params,'','&',PHP_QUERY_RFC3986);
+    }
     $ch = curl_init('https://graph.facebook.com/v26.0/act_'.$id.$path);
     $raw = '';
+    $limit = $campaignCursor===null ? 262144 : 2097152;
     $options = [
         CURLOPT_HTTPGET=>true, CURLOPT_FOLLOWLOCATION=>false,
         CURLOPT_HTTPHEADER=>['Accept: application/json', 'Authorization: Bearer '.$token],
         CURLOPT_CONNECTTIMEOUT=>4, CURLOPT_TIMEOUT=>10,
         CURLOPT_SSL_VERIFYPEER=>true, CURLOPT_SSL_VERIFYHOST=>2,
-        CURLOPT_WRITEFUNCTION=>static function ($handle, string $chunk) use (&$raw): int {
-            if (strlen($raw) + strlen($chunk) > 262144) return 0;
+        CURLOPT_WRITEFUNCTION=>static function ($handle, string $chunk) use (&$raw,$limit): int {
+            if (strlen($raw) + strlen($chunk) > $limit) return 0;
             $raw .= $chunk;
             return strlen($chunk);
         },
@@ -146,6 +155,16 @@ function facebookAdsList(PDO $db): array
     return ['accounts'=>$accounts];
 }
 
+function facebookAdsToken(#[\SensitiveParameter] array $current, string $id, string $keyPath): string
+{
+    $data = base64_decode($current['credentials'], true);
+    $token = $data !== false && strlen($data)>28
+        ? openssl_decrypt(substr($data,28), 'aes-256-gcm', credentialKey($keyPath,false), OPENSSL_RAW_DATA,
+            substr($data,0,12), substr($data,12,16), $id) : false;
+    if ($token===false) fail(503, 'সংরক্ষিত টোকেন পড়া যায়নি। টোকেন বদলে আবার চেষ্টা করুন।');
+    return $token;
+}
+
 function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?array $body, callable $fetch): array
 {
     if ((empty($_SERVER['HTTPS']) || $_SERVER['HTTPS']==='off')
@@ -199,11 +218,7 @@ function manageFacebookAds(PDO $db, string $storage, #[\SensitiveParameter] ?arr
             fail(422, 'Meta থেকে পাওয়া Access Token দিন।');
         }
     } else {
-        $data = base64_decode($current['credentials'], true);
-        $token = $data !== false && strlen($data)>28
-            ? openssl_decrypt(substr($data,28), 'aes-256-gcm', credentialKey($keyPath,false), OPENSSL_RAW_DATA,
-                substr($data,0,12), substr($data,12,16), $id) : false;
-        if ($token===false) fail(503, 'সংরক্ষিত টোকেন পড়া যায়নি। টোকেন বদলে আবার চেষ্টা করুন।');
+        $token = facebookAdsToken($current,$id,$keyPath);
     }
     throttle($db,'facebook-ads',20,60);
     // No SQLite write lock while waiting for Meta. Reject a concurrent edit or disconnect.

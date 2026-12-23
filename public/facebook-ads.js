@@ -17,6 +17,7 @@ function mountFacebookAds(root) {
         <h2>বিজ্ঞাপন অ্যাকাউন্ট</h2>
         <p class="muted">Meta থেকে গত ৭ দিনের খরচ, ইমপ্রেশন ও ক্লিক দেখুন।</p>
       </div></div>
+      <button type="button" data-view="campaigns">${icon('campaigns')} ক্যাম্পেইন ও ROAS</button>
       <button type="button" data-ads="dashboard" data-view="dashboard">${icon('dashboard')} দৈনিক ফলাফল</button>
       <button class="primary" type="button" id="faAdd" hidden>${icon('add')} অ্যাকাউন্ট যোগ করুন</button>
     </div>
@@ -222,6 +223,11 @@ function dailyAdsDashboard(report) {
     <div class="fd-body" aria-live="polite">${dailyAdsContent(active)}</div>
     ${connected ? `<div class="fd-foot"><small>${bn(connected)}টি অ্যাকাউন্ট · ${connected>1?'সবচেয়ে পুরোনো আপডেট':'শেষ আপডেট'} ${stamp} (ঢাকা)</small>
       <small>Meta-র কেনাকাটা ও দোকানের ডেলিভারি আলাদা। ‘—’ মানে তথ্য নেই।</small></div>` : ''}
+    <div class="fd-links">
+      <button type="button" data-view="campaigns">${icon('campaigns')} ক্যাম্পেইন ও ROAS</button>
+      <button type="button" data-view="utm">${icon('utm')} UTM ট্র্যাকিং</button>
+      <button type="button" data-view="productProfit">${icon('productProfit')} পণ্যভিত্তিক লাভ</button>
+    </div>
     <p class="fd-status" role="status">${faSyncing?'Meta থেকে তথ্য আসছে…':''}</p>
   </section>`;
 }

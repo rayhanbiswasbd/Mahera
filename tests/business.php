@@ -41,6 +41,8 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
         && $initial['summary']['partial'] === 1 && $initial['summary']['missing'] > 0
         && $initial['summary']['profit'] === null, 'Existing uncosted sales and partial delivery need review');
     $checkDaily(0,$report()['summary'],0);
+    $byProduct = static fn()=>$admin('/api/admin/product-profit?from='.$today.'&to='.$today);
+    check($byProduct()['bookProfit']===null,'Product profit does not treat missing cost as zero');
     $encoded = json_encode($initial, JSON_THROW_ON_ERROR);
     foreach (['Manual customer','01900000765','test@example.org','fixture-001','fake-secret-key'] as $private) {
         check(!str_contains($encoded, $private), 'No customer or merchant details in stock and finance');
@@ -129,6 +131,9 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
         && $summary['profit'] === -470 && $read($yesterday)['summary']['purchases'] === 1000,
         'Separate acquisition cost from daily expense and write-off');
     $checkDaily(0,$summary,170);
+    $rows = array_column($byProduct()['rows'],null,'slug');
+    check($rows['']['ads']===170 && $rows['afiya-set']['loss']===300,
+        'Unallocated expense displayed separately on no-sale day');
     check($stock($data,$a)['onHand'] === 5 && $stock($data,$a)['threshold'] === 2 && !$stock($data,$a)['low']
         && $stock($data,$b)['onHand'] === 1 && $stock($data,$b)['low'], 'Current stock spans report dates');
 
@@ -182,6 +187,14 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
         && $summary['profit'] === $manual['total']-1900-300-170-50, 'Only the courier fee reduces profit');
     $checkDaily(0,$summary,170);
     $checkDaily(1,$read($yesterday)['summary'],0);
+    $reportByProduct = $byProduct();
+    $rows = array_column($reportByProduct['rows'],null,'slug');
+    check(count($rows)===2 && $rows['sanzida-set']['units']===3 && $rows['sanzida-set']['cost']===1600
+        && $rows['afiya-set']['cost']===300 && $rows['afiya-set']['loss']===300
+        && array_sum(array_column($rows,'discount'))===100 && array_sum(array_column($rows,'shipping'))===80
+        && array_sum(array_column($rows,'fees'))===50 && round(array_sum(array_column($rows,'ads')),2)==170
+        && round(array_sum(array_column($rows,'bookProfit')),2)==$summary['profit']
+        && $reportByProduct['net']===$summary['profit'],'Multi-product FIFO, discount, income and overhead reconcile');
     $dashboard = $admin('/api/dashboard')['business'];
     $month = $admin($route);
     check($dashboard['profit'] === $month['summary']['profit'] && $dashboard['due'] === $remaining
@@ -210,6 +223,7 @@ function exerciseBusiness(Closure $guest, Closure $admin, string $temp): void
     $void($bill['id']);
     $data = $report();
     $checkDaily(0,$data['summary'],0);
+    check($byProduct()['ads']===0 && $byProduct()['net']===-300,'Voided ads never enter product costs');
     $reversed = array_column($data['entries'], null, 'id')[$bill['id']];
     check($data['summary']['profit'] === -300 && $data['summary']['unmatched'] === 0
         && $data['summary']['expenses'] === 0 && $stock($data,$a)['threshold'] === 3

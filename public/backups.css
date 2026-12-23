@@ -1,0 +1,46 @@
+#backups{display:grid;gap:16px;max-width:1040px;margin-inline:auto;overflow-wrap:anywhere}
+#backups [hidden]{display:none!important}
+#backups button{min-height:44px}
+.bk-title>.row{flex:1 1 420px;flex-wrap:nowrap;gap:14px}
+.bk-title span{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;color:var(--accent);background:var(--tint)}
+.bk-title svg{width:23px;height:23px}
+.bk-title h2{font-size:1.24rem}
+.bk-title p,.bk-card p{font-size:.95rem;line-height:1.65}
+.bk-card{display:grid;gap:12px;min-width:0;border:1px solid var(--line);border-radius:14px;padding:19px;background:white;box-shadow:var(--shadow)}
+.bk-card h3{font-size:1.13rem}
+.bk-auto{gap:5px}
+.bk-auto .check{font-weight:600;font-size:1.05rem}
+.bk-auto p,.bk-auto small{padding-left:51px}
+#bkCount,#bkLatest{color:var(--dark)}
+.bk-item{padding:15px 0;border-top:1px solid var(--line)}
+.bk-item:last-child{padding-bottom:0}
+.bk-item strong{display:block;margin-bottom:6px}
+.bk-item span{padding:3px 10px;border-radius:16px;font-size:.85rem;font-weight:600;color:var(--dark);background:var(--tint)}
+.bk-item .bk-safety{color:#844911;background:#fff1d9}
+.bk-item .bk-daily{color:#036249;background:#e3f7f1}
+.bk-item [data-restore]{color:var(--dark);background:var(--tint)}
+.bk-empty{background:var(--paper);padding:24px 12px;border-radius:12px;text-align:center;color:var(--muted)}
+#bkStatus,#bkWarning{background:#e5f8f0;color:#075b4e;padding:12px 15px;border-radius:10px}
+#bkStatus:empty,#bkWarning:empty{display:none}
+#bkStatus.bk-danger,#bkWarning{background:#ffedf0;color:#9d1944}
+#bkLatest.bk-danger{color:var(--danger)}
+#backups details{display:block;padding-block:9px}
+#backups summary{font-weight:600;color:var(--dark);padding-block:11px}
+#backups details p{color:var(--muted);margin-block:8px}
+#bkDialog{width:min(460px,94vw);border:none;padding:0;border-radius:15px;max-height:88dvh;overflow:auto;margin:auto}
+#bkDialog::backdrop{background:rgba(10,15,40,.48)}
+#bkDialog .bk-card{gap:16px}
+#bkDialog b{color:var(--dark)}
+#bkDialog input[type=password]{font-size:16px}
+#bkDialog .row{justify-content:flex-end}
+.bk-confirm{display:flex;align-items:flex-start;gap:10px;cursor:pointer;line-height:1.55}
+.bk-confirm input[type=checkbox]{flex:none;width:20px;height:20px;accent-color:var(--accent);margin-top:2px}
+@media(max-width:690px){
+  #backups{gap:12px}
+  .bk-card{padding:14px}
+  .bk-title>.row{gap:10px}
+  .bk-title span{width:40px;height:40px}
+  .bk-title button,.bk-item>.row{width:100%}
+  .bk-item button,#bkDialog button{flex:1 0 auto;padding-inline:10px}
+  .bk-auto p,.bk-auto small{padding-left:0}
+}

@@ -391,6 +391,7 @@ function placeOrder(PDO $db, array $body, ?string &$createdPhone = null): array
             ->execute([$id, $request, $fingerprint, gmdate('c'), $product['slug'], $product['name'],
                 $variant['name'], $size, $qty, $variant['price'], $zone, $fee, $total, $name, $phone, $address]);
         recordOrderHistory($db,$id,'web',null,'new');
+        recordUtm($db,$id,$body['utm'] ?? null);
         if ($code !== '') recordCoupon($db,$id,$code,$discount);
         // A replay returns its original receipt without scheduling a second lookup.
         $createdPhone = $phone;
@@ -914,6 +915,8 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
         '/api/admin/sales' => ['POST'], '/api/admin/clients' => ['POST'],
         '/api/admin/facebook-ads' => ['GET','POST'],
         '/api/admin/meta-pixel' => ['GET','POST'],
+        '/api/admin/campaigns' => ['GET','POST'], '/api/admin/utm' => ['POST'],
+        '/api/admin/product-profit' => ['GET'], '/api/admin/backups' => ['GET','POST'],
         '/api/admin/alerts' => ['GET','POST'],
         '/api/admin/push' => ['POST'], '/api/admin/customer-tools' => ['POST'],
         '/api/admin/reconciliation' => ['POST'],
@@ -1005,6 +1008,16 @@ function dispatch(callable $send, callable $lookup, callable $push, callable $ad
     if ($method === 'POST' && !hash_equals($session['csrf'], $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '')) {
         fail(403, 'সেশনটি আর বৈধ নয়। পেজ রিলোড করে আবার চেষ্টা করুন।');
     }
+    if ($path === '/api/dashboard') automaticBackup($db,$storage);
+    if ($path === '/api/admin/backups') {
+        return manageBackups($db,$storage,$method==='POST' ? requestBody() : null);
+    }
+    if ($path === '/api/admin/campaigns') {
+        session_write_close();
+        return campaignReport($db,$storage,$method==='POST' ? requestBody() : null,$ads);
+    }
+    if ($path === '/api/admin/utm') return utmReport($db,requestBody());
+    if ($path === '/api/admin/product-profit') return productProfitReport($db,$_GET);
     if ($path === '/api/admin/meta-pixel') {
         session_write_close();
         return metaPixelSettings($db,$storage,$method==='POST' ? requestBody() : null);
@@ -1069,6 +1082,10 @@ require_once __DIR__ . '/order_history.php';
 require_once __DIR__ . '/manual.php';
 require_once __DIR__ . '/sync.php';
 require_once __DIR__ . '/business.php';
+require_once __DIR__ . '/campaigns.php';
+require_once __DIR__ . '/utm.php';
+require_once __DIR__ . '/product_profit.php';
+require_once __DIR__ . '/backups.php';
 require_once __DIR__ . '/customer_tools.php';
 require_once __DIR__ . '/reconciliation.php';
 require_once __DIR__ . '/push.php';

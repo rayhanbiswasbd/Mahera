@@ -196,6 +196,7 @@ function checkout(site, product, ui) {
         </section>
         <p class="pd-error" role="alert" hidden tabindex="-1"></p>
         <small class="pd-terms">অর্ডার দিলে ডেলিভারির ইতিহাস যাচাইয়ের জন্য আপনার মোবাইল নম্বর যাচাই সেবায় পাঠানো হতে পারে।</small>
+        ${ui.shopping.utm ? '<small class="pd-terms">কোন প্রচারের লিংক থেকে অর্ডার এসেছে তা দোকানের রিপোর্টে সংরক্ষিত হবে।</small>' : ''}
         <button type="submit" class="btn pd-submit">${icon('bag')}${esc(t.confirm)}</button>
         ${t.terms ? `<small class="pd-terms">${esc(t.terms)}</small>` : ''}
       </aside>
@@ -668,7 +669,7 @@ export function initDetail(site, product, revision, ui) {
       const response = await fetch('/api/order', {
         method: 'POST',
         headers: {'Content-Type': 'application/json', 'Accept': 'application/json'},
-        body: JSON.stringify({...body, requestId: attempt.requestId, metaPurchase}),
+        body: JSON.stringify({...body, requestId: attempt.requestId, metaPurchase, utm: ui.shopping.utm}),
         signal: abort.signal
       });
       const result = await response.json();

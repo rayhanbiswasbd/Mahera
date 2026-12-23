@@ -1,0 +1,75 @@
+#productProfit{max-width:1110px;margin-inline:auto;display:grid;gap:15px;overflow-wrap:anywhere}
+#productProfit [hidden],#ppInfo:empty{display:none}
+#productProfit button,#productProfit input,#productProfit select{min-height:44px}
+#productProfit input,#productProfit select{font-size:16px;max-width:100%;width:100%;min-width:0}
+#productProfit small,#productProfit dt,.pp-caption{color:var(--muted);font-size:.89rem;line-height:1.5}
+.pp-title h2{font-size:1.22rem}
+.pp-title>.row>svg{color:var(--accent);width:25px;height:25px}
+.pp-title label{display:flex;align-items:center;gap:10px;white-space:nowrap}
+.pp-box{border:1px solid var(--line);border-radius:14px;background:white;box-shadow:var(--shadow);padding:17px}
+.pp-range{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.pp-range label{display:grid;min-width:0;flex:1 1 150px;gap:5px}
+.pp-range .pp-presets{margin-right:auto;gap:6px}
+.pp-presets button{color:var(--dark);padding:7px 13px}
+#ppResults,#ppList{display:grid;gap:12px}
+.pp-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;overflow:hidden}
+.pp-stats>div{padding:15px 18px}
+.pp-stats>div+div{border-left:1px solid var(--line)}
+.pp-stats>div:last-child{background:var(--tint)}
+.pp-stats strong{display:block;font-size:1.4rem;margin-top:6px}
+.pp-caption{margin-block:9px 6px}
+.pp-line{margin:1px 0 10px}
+#ppInfo,.pp-warning{padding:10px 13px;border-radius:10px;background:#fff5e5;color:#854410;font-size:.95rem}
+#ppList .pp-item{padding:0}
+.pp-method summary,.pp-item summary{cursor:pointer}
+.pp-method summary{font-weight:600;color:var(--dark)}
+.pp-method p{margin-top:8px;font-size:.94rem;line-height:1.65}
+.pp-item summary{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(3,minmax(0,1fr)) 22px;align-items:center;gap:10px;list-style:none;padding:14px 18px;border-radius:14px}
+.pp-item summary::-webkit-details-marker{display:none}
+.pp-item summary:hover,.pp-item[open] summary{background:#f8faff}
+.pp-item summary svg{color:var(--accent)}
+.pp-item[open] summary svg{transform:rotate(90deg)}
+.pp-item summary b{font-size:1.08rem;font-weight:600}
+.pp-item summary span{display:grid;gap:2px}
+.pp-item .pp-net{grid-template-columns:auto 1fr;align-items:center;gap:3px 7px}
+.pp-net small:first-child{grid-column:1/-1}
+.pp-plus,#productProfit .pp-plus small:last-child{color:#01694d}
+.pp-minus,#productProfit .pp-minus small:last-child{color:#b42340}
+.pp-item dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 28px;padding:16px 18px;border-top:1px solid var(--line);margin:0}
+.pp-item dl>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:5px}
+.pp-item dd{margin:0;font-weight:600}
+#productProfit summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+@media(max-width:1100px){
+  .pp-range .pp-presets{width:100%}
+  .pp-item dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-item .pp-net{grid-template-columns:1fr}
+}
+@media(max-width:720px){
+  #productProfit{gap:12px}
+  .pp-title h2{font-size:1.07rem}
+  .pp-box{padding:13px}
+  .pp-range{gap:9px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pp-range .pp-presets,.pp-range .primary{grid-column:1/-1}
+  .pp-presets button{flex:auto;padding:8px 6px}
+  #productProfit .pp-range input{padding:7px 4px;display:block}
+  .pp-stats{grid-template-columns:repeat(2,minmax(0,1fr));padding:0}
+  .pp-stats>div{padding:12px}
+  .pp-stats>div:nth-child(3){border-left:0}
+  .pp-stats>div:nth-child(n+3){border-top:1px solid var(--line)}
+  .pp-stats strong{font-size:1.16rem}
+  .pp-item summary{grid-template-columns:repeat(3,minmax(0,1fr));padding:13px;align-items:start}
+  .pp-item .pp-name{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:5px 12px;align-items:center;padding:0 25px 9px 0;border-bottom:1px solid var(--line)}
+  .pp-item summary svg{grid-row:1;grid-column:3;justify-self:end;margin-top:3px}
+  .pp-item .pp-name{grid-row:1}
+  .pp-item summary b{font-size:1rem}
+  .pp-item dl{padding:12px 13px;gap:10px}
+  .pp-item dl>div{display:block}
+  .pp-title label{width:100%}
+  #productProfit .pp-title select{flex:auto;width:auto}
+}
+@media(max-width:380px){
+  .pp-range{grid-template-columns:minmax(0,1fr)}
+  .pp-title #ppCsv{width:100%}
+  .pp-item summary{gap:6px}
+  #productProfit small,#productProfit dt,.pp-caption{font-size:.8rem}
+}

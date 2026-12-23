@@ -119,3 +119,12 @@
   .fa-rate input {flex:1;min-width:85px}
   .fa-rate label,.fa-heading [data-ads=dashboard] {width:100%}
 }
+
+.fd-links {display:flex;flex-wrap:wrap;gap:8px}
+.fd-links button {font-size:.88rem;padding-inline:12px;color:var(--dark)}
+@container overview (max-width:620px) {
+  .fd-links button {flex:1 0 auto;font-size:.84rem;padding-inline:7px}
+}
+@media (max-width:700px) {
+  .fa-heading [data-view=campaigns] {width:100%;min-height:44px}
+}

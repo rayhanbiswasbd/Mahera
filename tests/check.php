@@ -253,6 +253,9 @@ function exerciseDashboard(Closure $admin, string $temp): void
         $admin($review,['followUp'=>'']+$clear);
     }
     $db->exec("DELETE FROM order_reviews WHERE orderId LIKE 'fixture-%'");
+    // Status transitions add dated and history rows even for synthetic list orders.
+    $db->exec("DELETE FROM order_history WHERE orderId LIKE 'fixture-%'");
+    $db->exec("DELETE FROM business_dates WHERE orderId LIKE 'fixture-%'");
     $db->exec("DELETE FROM orders WHERE id LIKE 'fixture-%'");
 }
 
@@ -513,7 +516,7 @@ function exercise(string $base, string $temp): void
     foreach (['/admin/', '/admin.html', '/admin/orders/', '/admin/new-order', '/admin/web-orders', '/admin/orders', '/admin/all-orders',
         '/admin/sales', '/admin/customers', '/admin/notifications', '/admin/coupons','/admin/returns',
         '/admin/stock', '/admin/purchases', '/admin/expenses', '/admin/profit', '/admin/payments',
-        '/admin/products', '/admin/steadfast', '/admin/fraud-check', '/admin/facebook-ads', '/admin/meta-pixel', '/admin/home', '/admin/product-page', '/admin/slides',
+        '/admin/products', '/admin/steadfast', '/admin/fraud-check', '/admin/facebook-ads', '/admin/meta-pixel', '/admin/campaigns', '/admin/utm', '/admin/product-profit', '/admin/backups', '/admin/home', '/admin/product-page', '/admin/slides',
         '/admin/contact', '/admin/checkout', '/admin/site', '/admin/password'] as $adminUrl) {
         check($guest($adminUrl) === $adminShell, 'Shared admin shell at '.$adminUrl);
     }
@@ -525,7 +528,9 @@ function exercise(string $base, string $temp): void
         '/inventory.js','/inventory.css','/spending.js','/spending.css',
         '/packing.js','/packing.css','/restock.js','/restock.css','/csv.js',
         '/push.js','/customer-tools.js','/customer-tools.css','/reconciliation.js','/reconciliation.css',
-        '/facebook-ads.js','/facebook-ads.css','/meta-pixel.js','/meta-pixel.css','/fraud.js','/fraud.css','/advance.js','/advance.css','/returns.js','/returns.css','/coupons.js','/coupons.css','/tracking.js','/tracking.css',
+        '/facebook-ads.js','/facebook-ads.css','/meta-pixel.js','/meta-pixel.css',
+        '/campaigns.js','/campaigns.css','/utm.js','/utm.css','/product-profit.js','/product-profit.css','/backups.js','/backups.css',
+        '/fraud.js','/fraud.css','/advance.js','/advance.css','/returns.js','/returns.css','/coupons.js','/coupons.css','/tracking.js','/tracking.css',
         '/stickers.js','/stickers.css','/install.js','/admin-sw.js','/admin.webmanifest'] as $asset) {
         check($guest($asset) === file_get_contents(dirname(__DIR__).'/public'.$asset), 'Served admin asset '.$asset);
     }
@@ -645,6 +650,9 @@ function exercise(string $base, string $temp): void
     exerciseManualPrices($guest,$admin);
     exerciseFacebookAds($guest,$admin,$temp);
     exerciseMetaPixel($guest,$admin,$temp);
+    exerciseProductProfit($guest,$admin,$temp);
+    exerciseUtm($guest,$admin,$temp);
+    exerciseCampaigns($guest,$admin,$temp);
     exercisePush($guest,$admin,$other,$temp,$password);
     $hidden['site']['showReviews'] = $hidden['site']['showHero'] = false;
     $hidden['site']['showContact'] = $hidden['site']['showFloating'] = false;
@@ -652,6 +660,7 @@ function exercise(string $base, string $temp): void
     $published = $guest('/api/site')['site'];
     check(!$published['reviews'] && !$published['hero'] && !$published['phone'], 'Hidden media and contact redacted');
     check(!str_contains($guest('/'), 'review-101.jpg'), 'Disabled reviews absent from page');
+    exerciseBackups($guest,$admin,$temp,$password);
     $admin('/api/password', ['current' => $password, 'password' => bin2hex(random_bytes(16))]);
     $other('/api/orders', null, 401);
     check($admin('/api/admin/push',['action'=>'status'])['count']===0,'Password change revokes every push device');
@@ -668,6 +677,10 @@ function exercise(string $base, string $temp): void
 require_once __DIR__.'/fraud.php';
 require_once __DIR__.'/facebook_ads.php';
 require_once __DIR__.'/meta_pixel.php';
+require_once __DIR__.'/campaigns.php';
+require_once __DIR__.'/utm.php';
+require_once __DIR__.'/product_profit.php';
+require_once __DIR__.'/backups.php';
 require_once __DIR__.'/order_watch.php';
 require_once __DIR__.'/order_history.php';
 require_once __DIR__.'/manual.php';
@@ -686,6 +699,7 @@ require_once __DIR__.'/returns.php';
 require_once __DIR__.'/tracking.php';
 $root = dirname(__DIR__);
 foreach (['app/api.php', 'app/steadfast.php', 'app/validation.php', 'public/index.php', 'tests/check.php', 'tests/courier-router.php',
+    'app/campaigns.php','tests/campaigns.php','app/utm.php','tests/utm.php','app/product_profit.php','tests/product_profit.php','app/backups.php','tests/backups.php',
     'app/meta_pixel.php','tests/meta_pixel.php','app/facebook_ads.php','tests/facebook_ads.php','app/fraud.php','tests/fraud.php','app/push.php','tests/push.php',
     'app/customer_tools.php','tests/customer_tools.php','app/adjustment.php',
     'app/reconciliation.php','tests/reconciliation.php',

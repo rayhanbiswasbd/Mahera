@@ -266,8 +266,7 @@ function productFinder(trigger) {
   });
 }
 
-// The guest checkout accepts one product per order. Keep only the selection
-// and latest receipt reference in this tab, never customer contact fields.
+// Tab-local checkout context never includes the customer's contact details.
 const mobile = matchMedia('(max-width: 840px)');
 // A phone can cross the navigation breakpoint when rotated mid-order.
 const useDraft = matchMedia('(max-width: 840px), (pointer: coarse)');
@@ -281,6 +280,36 @@ function writeTab(key, value) {
     else sessionStorage.setItem('mahera.' + key, JSON.stringify(value));
   } catch { /* Private browsers may block storage. Checkout still works. */ }
 }
+// Carry only campaign labels across pages in this tab. A new tagged visit
+// replaces the whole set, never mixing names and IDs from different links.
+function utmTags(input) {
+  const tags = {};
+  for (const key of ['source','medium','campaign','id','term','content']) {
+    const raw = input?.[key];
+    if (typeof raw!=='string' || raw.length>240) continue;
+    const value = raw.trim();
+    if (!/^[\p{L}\p{M}\p{N}_.&+() -]{1,120}$/u.test(value)) continue;
+    const compact = value.replace(/[ -]/g,'').replace(/[০-৯]/g,c=>'০১২৩৪৫৬৭৮৯'.indexOf(c));
+    if (!/^(?:\+?88)?01[3-9]\d{8}$/.test(compact)) tags[key] = value;
+  }
+  return tags.source || tags.campaign || tags.id ? tags : undefined;
+}
+function captureCampaign() {
+  if (!site.showOrder) return;
+  const params = new URLSearchParams(location.search);
+  const input = {};
+  for (const key of ['source','medium','campaign','id','term','content']) {
+    if (params.has('utm_'+key)) input[key] = params.get('utm_'+key);
+  }
+  if (!Object.keys(input).length) return utmTags(readTab('utm'));
+  const tags = utmTags(input);
+  writeTab('utm',tags);
+  return tags;
+}
+let campaign = captureCampaign();
+window.addEventListener('pageshow',event=>{
+  if (event.persisted) campaign = utmTags(readTab('utm'));
+});
 function cartItem() {
   const draft = readTab('cart');
   if (!site.showOrder || !draft || draft.revision !== revision) return;
@@ -291,6 +320,7 @@ function cartItem() {
   return {item, variant:draft.variant, size:draft.size, quantity:draft.quantity};
 }
 const shopping = {
+  get utm() { return campaign; },
   resume() {
     const saved = cartItem();
     if (saved?.item === product && (useDraft.matches || location.hash === '#order')) return saved;
@@ -301,6 +331,8 @@ const shopping = {
   complete(id) {
     if (cartItem()?.item === product) writeTab('cart', null);
     writeTab('receipt', String(id));
+    campaign = undefined;
+    writeTab('utm', null);
   }
 };
 

@@ -1,0 +1,167 @@
+'use strict';
+
+async function mountCampaigns(root) {
+  const route='admin/campaigns';
+  const toolbar=`<div class="row between cr-heading">
+    <div><h2>বিজ্ঞাপনের ফলাফল</h2><p class="muted">ক্যাম্পেইন ধরে খরচ, কেনাকাটা ও ডেলিভারি মিলিয়ে দেখুন।</p></div>
+    <div class="row"><button type="button" data-view="utm">${icon('utm')} UTM লিংক</button>
+    <button type="button" data-view="facebookAds">${icon('facebookAds')} Facebook Ads</button></div>
+  </div>`;
+  root.innerHTML=toolbar+'<p role="status">অ্যাকাউন্ট খোঁজা হচ্ছে…</p>';
+  let data;
+  try {
+    data=await api(route);
+  } catch (e) {
+    root.innerHTML=toolbar+`<p role="alert">${esc(e.message)}</p><button type="button" data-view="campaigns">আবার চেষ্টা করুন</button>`;
+    return;
+  }
+  if (!root.isConnected) return;
+  const {today,accounts}=data;
+  if (!accounts.length) {
+    root.innerHTML=toolbar+`<section class="cr-box cr-empty">${icon('campaigns')}
+      <h3>প্রথমে বিজ্ঞাপন অ্যাকাউন্ট যুক্ত করুন</h3>
+      <p>Facebook Ads পেজে Ad Account ID এবং ads_read টোকেন দিয়ে অ্যাকাউন্ট যুক্ত করলে এখানে রিপোর্ট দেখতে পারবেন।</p>
+      <button type="button" class="primary" data-view="facebookAds">অ্যাকাউন্ট যুক্ত করুন ${icon('right')}</button></section>`;
+    return;
+  }
+  root.innerHTML=toolbar+`<section class="cr-box">
+    <form id="campaignFilter">
+      <label class="col">বিজ্ঞাপন অ্যাকাউন্ট<select name="account">${accounts.map(a=>`<option value="${esc(a.id)}">${esc(a.id)} · ${esc(a.currency)}</option>`).join('')}</select></label>
+      <label class="col">শুরু<input type="date" name="from" required max="${today}"></label>
+      <label class="col">শেষ<input type="date" name="to" required max="${today}"></label>
+      <button class="primary" type="submit">${icon('refresh')} রিপোর্ট দেখুন</button>
+    </form>
+    <small id="crAccount"></small>
+    <div class="row between cr-range">
+      <div class="row" aria-label="দ্রুত তারিখ নির্বাচন">${[1,7,30].map(n=>`<button type="button" data-cr-range="${n}">${n===1?'আজ':'গত '+bn(n)+' দিন'}</button>`).join('')}</div>
+      <small>সর্বোচ্চ ৯০ দিন · Meta অ্যাকাউন্টের সময় অনুযায়ী</small>
+    </div>
+  </section>
+  <p id="crStatus" role="status">নির্বাচিত সময়ের তথ্য আনতে রিপোর্ট দেখুন চাপুন।</p>
+  <div id="crOutput"></div>
+  <details class="cr-box cr-guide"><summary>ROAS ও প্রতি অর্ডারের খরচ কীভাবে হিসাব হয়?</summary>
+    <p>Meta-র ওয়েব কেনাকাটার মূল্য ÷ বিজ্ঞাপনের খরচ = ROAS। ৪× মানে প্রতি ১ টাকা খরচে ৪ টাকার কেনাকাটা। বিজ্ঞাপন খরচ ÷ ওয়েব কেনাকাটার সংখ্যা = প্রতি অর্ডারের খরচ (CPO)।</p>
+    <p>দোকানের জন্য লিংকে <b>utm_id</b> হিসেবে সংশ্লিষ্ট ক্যাম্পেইনের ID দিন। অর্ডার দেওয়ার তারিখ ধরে ওই ID-তে মেলা অর্ডার দেখা যায়। দোকানের CPO-তে সব মেলা অর্ডার এবং ROAS-এ শুধু এখন ডেলিভারি হওয়া অর্ডারের মূল্য ধরা হয়। এতে চার্জ ও ছাড় অন্তর্ভুক্ত, পরবর্তী রিফান্ড বাদ যায়নি।</p>
+    <p>Meta ও দোকানের হিসাব আলাদা উৎসের। দুটি যোগ করা হয় না। ফল না এলে বা ভাগ করা সম্ভব না হলে ‘—’ দেখায়। লাভ জানতে পণ্যভিত্তিক লাভ দেখুন।</p>
+  </details>`;
+  const form=root.querySelector('form'), fields=form.elements;
+  const out=root.querySelector('#crOutput'), status=root.querySelector('#crStatus');
+  const presets=root.querySelectorAll('[data-cr-range]');
+  const ago=n=>new Date(Date.parse(today)-(n-1)*86400000).toISOString().slice(0,10);
+  let busy=false;
+  function reset() {
+    const current=accounts.find(a=>a.id===fields.account.value);
+    root.querySelector("#crAccount").textContent=current.name+" · "+current.timezone;
+    out.replaceChildren();
+    status.textContent='নির্বাচিত সময়ের তথ্য আনতে রিপোর্ট দেখুন চাপুন।';
+    status.classList.remove('cr-error');
+    presets.forEach(b=>b.setAttribute('aria-pressed',String(fields.from.value===ago(Number(b.dataset.crRange)) && fields.to.value===today)));
+  }
+  function range(n) {
+    fields.from.value=ago(n);
+    fields.to.value=today;
+    reset();
+  }
+  presets.forEach(b=>b.onclick=()=>range(Number(b.dataset.crRange)));
+  form.oninput=reset;
+  range(7);
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    if (busy) return;
+    const a=accounts.find(a=>a.id===fields.account.value);
+    const from=fields.from.value,to=fields.to.value;
+    if (from>to || Date.parse(to)-Date.parse(from)>=90*86400000) {
+      status.textContent='শুরু ও শেষ তারিখ ঠিক করে সর্বোচ্চ ৯০ দিন বাছুন।';
+      status.classList.add('cr-error');
+      return;
+    }
+    busy=true;
+    out.replaceChildren();
+    status.textContent='Meta থেকে রিপোর্ট আসছে…';
+    status.classList.remove('cr-error');
+    const lock=value=>[...form.elements,...presets].forEach(el=>el.disabled=value);
+    lock(true);
+    try {
+      const report=await api(route,{accountId:a.id,version:a.version,from,to});
+      if (!root.isConnected) return;
+      status.textContent=dashboardDate(from,{day:'numeric',month:'short',year:'numeric'})+' – '+
+        dashboardDate(to,{day:'numeric',month:'short',year:'numeric'})+' · '+report.timezone+
+        ' · '+bn(report.rows.length)+'টি ক্যাম্পেইন';
+      renderCampaigns(out,report);
+    } catch (error) {
+      status.textContent=error.message;
+      status.classList.add('cr-error');
+    } finally {
+      lock(false);
+      busy=false;
+    }
+  };
+}
+
+function renderCampaigns(out,report) {
+  const {rows,currency,totals:t,aligned,rate}=report;
+  if (!rows.length) {
+    out.innerHTML='<p class="cr-box">এই সময়ে কোনো ক্যাম্পেইনের ফল পাওয়া যায়নি। অন্য সময় বেছে দেখুন।</p>';
+    return;
+  }
+  const fmt=n=>n==null?'—':bn(n);
+  const ratio=n=>n==null?'—':fmt(n)+'×';
+  const cost=n=>n==null?'—':currency==='BDT'?money(n):fmt(n)+' '+esc(currency);
+  const bdt=n=>n==null?'—':money(n);
+  const cell=(title,value,detail='')=>`<div><small>${title}</small><strong>${value}</strong>${detail?`<small>${detail}</small>`:''}</div>`;
+  const shop=s=>`<div class="cr-shop">
+    <b>দোকান · UTM</b>
+    ${s.shop ? `<span>অর্ডার ${bn(s.shop.orders)} · ডেলিভারি ${bn(s.shop.delivered)} · বাতিল ${bn(s.shop.cancelled)}</span>
+      <span>ডেলিভারির মূল্য ${bdt(s.shop.revenue)}</span>
+      <span>ROAS ${ratio(s.shopRoas)} · CPO ${bdt(s.shopCpo)}</span>` : '<span>এই ID দিয়ে অর্ডার পাওয়া যায়নি।</span>'}
+  </div>`;
+  out.innerHTML=`<section class="cr-box cr-summary">
+    <h3>Meta · সব ক্যাম্পেইন</h3>
+    <div class="cr-stats">
+      ${cell('বিজ্ঞাপনে খরচ',cost(t.spend),currency!=='BDT' && t.spendBdt!==null?'প্রায় '+bdt(t.spendBdt):'')}
+      ${cell('ওয়েব কেনাকাটা',fmt(t.purchases))}
+      ${cell('কেনাকাটার মূল্য',cost(t.value))}
+      ${cell('ROAS',ratio(t.roas))}
+      ${cell('প্রতি অর্ডারে খরচ',cost(t.cpo))}
+    </div>
+    ${shop(t)}
+    ${!aligned?'<p class="cr-note">সময় অঞ্চল ঢাকার সঙ্গে মেলেনি। দোকানের অনুপাত গণনা করা হয়নি।</p>':
+       !rate?'<p class="cr-note">দোকানের অনুপাত দেখতে Facebook Ads পেজে টাকার রেট দিন।</p>':''}
+  </section>
+  <div class="row between cr-controls">
+    <input type="search" aria-label="ক্যাম্পেইন খুঁজুন" placeholder="নাম বা ID দিয়ে খুঁজুন">
+    <div class="row">
+      <select aria-label="ক্যাম্পেইন সাজান"><option value="spend">বেশি খরচ আগে</option><option value="roas">বেশি ROAS আগে</option>
+        <option value="cpo">কম CPO আগে</option><option value="purchases">বেশি কেনাকাটা আগে</option></select>
+      <button type="button" id="crCsv">CSV ডাউনলোড</button>
+    </div>
+  </div>
+  <div class="cr-cards"></div>`;
+  const search=out.querySelector('input'), sort=out.querySelector('select'), csv=out.querySelector('#crCsv');
+  const visible=()=>{
+    const term=search.value.trim().toLowerCase(),name=sort.value;
+    return rows.filter(r=>r.id.includes(term)||r.name.toLowerCase().includes(term))
+      .sort((a,b)=>a[name]==null ? (b[name]==null?0:1) : b[name]==null ? -1 :
+        (name==='cpo'?1:-1)*(a[name]-b[name]));
+  };
+  function draw() {
+    const list=visible();
+    csv.disabled=!list.length;
+    out.querySelector('.cr-cards').innerHTML=list.map(r=>`<article class="cr-box cr-row">
+      <div class="row between"><div><h3>${esc(r.name)}</h3><small>ID ${esc(r.id)}</small></div>
+        <div class="cr-badge">ROAS ${ratio(r.roas)}</div></div>
+      <div class="cr-columns">
+        ${cell('খরচ',cost(r.spend))}${cell('ওয়েব কেনাকাটা',fmt(r.purchases))}
+        ${cell('কেনাকাটার মূল্য',cost(r.value))}${cell('CPO',cost(r.cpo))}
+        ${cell('ইমপ্রেশন',fmt(r.impressions))}${cell('ক্লিক',fmt(r.clicks))}
+      </div>${shop(r)}
+    </article>`).join('') || '<p>এই নামে বা ID-তে ক্যাম্পেইন নেই।</p>';
+  }
+  search.oninput=sort.onchange=draw;
+  csv.onclick=()=>downloadCsv('campaigns-'+report.from+'-'+report.to+'.csv',
+    ['Campaign ID','Campaign','Currency','Spend','Impressions','Clicks','Website purchases','Purchase value','ROAS','CPO',
+      'Spend BDT','UTM orders','Delivered','Delivered value BDT','UTM ROAS','UTM CPO BDT'],
+    visible().map(r=>[r.id,r.name,currency,r.spend,r.impressions,r.clicks,r.purchases,r.value,r.roas,r.cpo,
+      r.spendBdt,r.shop?.orders,r.shop?.delivered,r.shop?.revenue,r.shopRoas,r.shopCpo]));
+  draw();
+}

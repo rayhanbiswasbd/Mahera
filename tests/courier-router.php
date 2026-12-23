@@ -12,6 +12,7 @@ if (PHP_SAPI !== 'cli-server' || !$storage || !getenv('MAHERA_STORAGE')
 // A successful storefront order may trigger a lookup after the receipt is committed.
 if (parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/order'
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/steadfast')
+    && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/campaigns'
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/meta-pixel'
     && parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) !== '/api/admin/facebook-ads'
     && !str_starts_with($_SERVER['REQUEST_URI'], '/api/admin/fraud')) {
@@ -164,7 +165,7 @@ $fakePush = static function (array $requests) use ($storage): array {
     file_put_contents($storage.'/push-results',implode(',',array_values($codes))."\n",FILE_APPEND|LOCK_EX);
     return $codes;
 };
-$fakeAds = static function (string $id, string $token, bool $insights, array $range=[]): array {
+$fakeAds = static function (string $id, string $token, bool $insights, array $range=[], ?string $campaignCursor=null): array {
     if ($token==='expired-token-demo') return ['http'=>400,'body'=>['error'=>['code'=>190,'message'=>$token]]];
     if ($token==='invalid-token-demo') return ['http'=>403,'body'=>['error'=>['message'=>$token]]];
     if ($token==='limited-token-demo') return ['http'=>429,'body'=>[]];
@@ -177,6 +178,30 @@ $fakeAds = static function (string $id, string $token, bool $insights, array $ra
         'currency'=>in_array($id,['1008','1009'],true)?'BDT':'USD',
         'timezone_name'=>$id==='1009'?'America/New_York':'Asia/Dhaka', 'secret'=>$token,
     ]];
+    if ($campaignCursor!==null) {
+        if (!$insights || !in_array($campaignCursor,['','page_2'],true)) throw new RuntimeException('Unexpected report page');
+        $entry = [
+            'account_id'=>$id==='2011'?'99':$id, 'account_currency'=>in_array($id,['1008','1009'],true)?'BDT':'USD',
+            'date_start'=>$range['since'], 'date_stop'=>$range['until'], 'campaign_id'=>'123456789012345678',
+            'campaign_name'=>'ঈদ কালেকশন · ভিডিও', 'spend'=>'50.00','clicks'=>'417','impressions'=>'12860',
+            'actions'=>[['action_type'=>'purchase','value'=>'16'],['action_type'=>'offsite_conversion.fb_pixel_purchase','value'=>'10']],
+            'action_values'=>[['action_type'=>'offsite_conversion.fb_pixel_purchase','value'=>'220.00']],
+        ];
+        $paging=['next'=>'https://example.test/?access_token='.$token,'cursors'=>['after'=>'page_2']];
+        if ($id==='2012') return ['http'=>200,'body'=>['data'=>[$entry],'paging'=>['next'=>'secret']]];
+        if ($id==='1002') return ['http'=>200,'body'=>['data'=>[]]];
+        if ($id==='2013') return ['http'=>400,'body'=>['error'=>['code'=>190,'message'=>$token]]];
+        if ($id==='2014') $entry['campaign_name']=$token;
+        if ($id==='2015') unset($entry['action_values']);
+        if ($campaignCursor==='') return ['http'=>200,'body'=>['data'=>[$entry],'paging'=>$paging]];
+        $second=['campaign_id'=>'123456789012345679','campaign_name'=>'নতুন ডিজাইন · ক্যারোসেল',
+            'spend'=>'20','impressions'=>'3910','clicks'=>'86',
+            'actions'=>[['action_type'=>'offsite_conversion.fb_pixel_purchase','value'=>'2']],
+            'action_values'=>[['action_type'=>'offsite_conversion.fb_pixel_purchase','value'=>'60']]]+$entry;
+        $third=['campaign_id'=>'123456789012345680','campaign_name'=>'Demo <Reach>',
+            'spend'=>'0','impressions'=>'0','clicks'=>'0','actions'=>[],'action_values'=>[]]+$entry;
+        return ['http'=>200,'body'=>['data'=>[$second,$third]]];
+    }
     $today = Mahera\businessToday();
     if ($range['until']!==$today || $range['since']!==date('Y-m-d',strtotime($today.' -6 days'))) {
         throw new RuntimeException('Expected a seven-day daily Insights request');

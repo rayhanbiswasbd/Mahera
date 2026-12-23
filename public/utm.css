@@ -1,0 +1,53 @@
+#utm{display:grid;gap:16px;max-width:1080px;margin-inline:auto;overflow-wrap:anywhere;container-type:inline-size}
+#utm [hidden],#utStatus:empty{display:none!important}
+#utm button,#utm input,#utm select{min-height:44px}
+#utm input,#utm select,#utm textarea{font-size:16px}
+#utm input[type=date]{width:100%;max-width:100%;appearance:none;display:block}
+.ut-head>.row{flex:1 1 300px;flex-wrap:nowrap}
+.ut-head i{display:grid;place-items:center;background:var(--tint);color:var(--dark);height:46px;width:46px;flex:none;border-radius:14px}
+.ut-head i svg{width:25px;height:25px}
+.ut-card{display:grid;gap:16px;padding:20px;border-radius:16px;border:1px solid var(--line);background:white;box-shadow:var(--shadow)}
+.ut-fields,#utRange,.ut-filters{display:grid;gap:14px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.ut-fields{grid-template-columns:repeat(4,minmax(0,1fr));align-items:start}
+.ut-fields label:first-child{grid-column:span 2}
+.ut-fields small{font-size:.81rem}
+#utRange{grid-template-columns:1fr 1fr auto;align-items:end}
+#utRange button{color:var(--dark);background:var(--tint)}
+#utError{color:var(--danger)}
+#utOutput,#utReport,#utResults{display:grid;gap:14px}
+#utOutput{border-top:1px solid var(--line);padding-top:14px}
+#utOutput textarea{resize:vertical;overflow-wrap:anywhere}
+#utOutput button{color:var(--dark)}
+.ut-filters{grid-template-columns:1fr 2fr}
+#utResults dl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);margin:0;gap:10px}
+#utResults dt{font-size:.88rem;color:var(--muted)}
+#utResults dd{margin:4px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
+#utResults dd:last-child{line-height:1.25}
+#utResults dl>div:last-child dd{color:var(--green)}
+.ut-totals{background:#f5f7ff;border:1px solid var(--line);padding:15px;border-radius:12px}
+.ut-totals dd{font-size:1.26rem}
+.ut-empty{padding:28px 12px;text-align:center;color:var(--muted)}
+.ut-item{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:center;gap:16px;border-bottom:1px solid var(--line);padding:2px 0 14px}
+.ut-item h3{margin:5px 0 1px}
+.ut-chip{font-size:.85rem;color:var(--dark);background:var(--tint);border-radius:6px;padding:3px 8px}
+@container (max-width:810px){
+  .ut-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ut-item{grid-template-columns:1fr;gap:9px}
+}
+@container (max-width:540px){
+  .ut-card{padding:14px;gap:12px}
+  #utRange{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+  #utRange button{grid-column:1/-1}
+  #utRange input[type=date]{padding-inline:5px}
+  #utToggle,#utBuilder button{width:100%}
+  .ut-filters{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:8px}
+  #utResults dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ut-totals{padding:12px}
+  #utResults .ut-item dl{grid-template-columns:repeat(3,minmax(0,1fr));background:var(--paper);padding:10px 12px;border-radius:10px}
+  #utResults .ut-item dl>div:last-child{grid-column:1/-1;display:flex;justify-content:space-between;gap:6px;align-items:center;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:8px}
+  #utResults .ut-item dd{margin-top:2px}
+}
+@container (max-width:360px){
+  #utRange,.ut-filters,.ut-fields{grid-template-columns:1fr}
+  .ut-fields label:first-child{grid-column:1}
+}

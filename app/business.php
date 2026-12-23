@@ -112,7 +112,7 @@ function businessOrders(PDO $db): \Generator
 
 // Cost only units already received by that Dhaka day. Within a day, receipts
 // precede adjustments and sales. Future purchases never price an earlier sale.
-function costMovements(array &$stock, array $movements, array &$summary, string $from, string $to, callable $record): void
+function costMovements(array &$stock, array $movements, array &$summary, string $from, string $to, callable $record, ?ProductCosts $products = null): void
 {
     foreach ($movements as $sku=>$events) {
         ksort($events);
@@ -140,6 +140,7 @@ function costMovements(array &$stock, array $movements, array &$summary, string 
                         for ($i=0;$i<$quantity+$damage;$i++) {
                             $cost = $issued[$source]->dequeue();
                             if ($i >= $quantity) continue;
+                            if ($inRange) $products?->add($item,'recovery',$cost ?? 0);
                             if ($cost===null) $record($day,'returnIssues');
                             else $record($day,'recovery',$cost);
                             if ($i >= $skip) $lots->enqueue([1,$cost]);
@@ -175,6 +176,8 @@ function costMovements(array &$stock, array $movements, array &$summary, string 
                     $record($day,$bucket,$value);
                     if ($remaining) $record($day,'missing',$remaining);
                     if ($inRange) {
+                        $products?->add($item,$bucket,$value);
+                        if ($remaining) $products?->add($item,'missing',$remaining);
                         $missing += $remaining;
                         if ($remaining) $firstMissing ??= $day;
                     }
@@ -204,7 +207,7 @@ function businessProfit(array $summary): ?int
 }
 
 // Optional dashboard dates share the ledger and FIFO scan even across the month boundary.
-function businessReport(PDO $db, array $filters, bool $overview = false, ?array &$daily = null): array
+function businessReport(PDO $db, array $filters, bool $overview = false, ?array &$daily = null, ?ProductCosts $products = null): array
 {
     if (array_diff(array_keys($filters),['from','to'])) fail(422,'হিসাবের ফিল্টার যাচাই করুন।');
     $today = businessToday();
@@ -238,7 +241,10 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
             $payments[$id] ??= ['paid'=>0,'fees'=>0];
             $payments[$id]['paid'] += $entry['amount'];
             $payments[$id]['fees'] += $entry['fee'];
-            if ($inRange) $summary['paid'] += $entry['amount'];
+            if ($inRange) {
+                $summary['paid'] += $entry['amount'];
+                if ($products) $payments[$id]['periodFees'] = ($payments[$id]['periodFees'] ?? 0) + $entry['fee'];
+            }
             $record($day,'fees',$entry['fee']);
         } else {
             $sku = $entry['sku'];
@@ -274,6 +280,7 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
         $reserved = in_array($status, RESERVED_STATES, true);
         $cases = $returns[$id] ?? [];
         if (!$cases && !$reserved && !$delivered && $status !== 'lost' && !isset($payments[$id])) continue;
+        $products?->order($row,$cases,$payments[$id]['periodFees'] ?? 0,$from,$to);
         foreach ($cases as $case) {
             if ($case['orderStatus']!==$status) $statusMismatches++;
             // A shop refund reduces a recognized sale only. It never changes
@@ -312,7 +319,7 @@ function businessReport(PDO $db, array $filters, bool $overview = false, ?array 
             else $movements[$sku][$date][$group][] = [$units,0,$bucket,$source,$damage];
         }
     }
-    costMovements($stock,$movements,$summary,$from,$to,$record);
+    costMovements($stock,$movements,$summary,$from,$to,$record,$products);
     foreach ($stock as &$item) {
         $item['available'] = $item['onHand'] - $item['reserved'];
         $item['low'] = $item['tracked'] && $item['available'] <= $item['threshold'];
