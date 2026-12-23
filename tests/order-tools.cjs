@@ -61,6 +61,9 @@ async function orderTools(page, device, tmp, password) {
   }
   await page.setViewportSize(viewport);
   await row.locator('[data-pick]').check();
+  if (!await find('#orders [data-pick]:not(:checked)').count()) {
+    await find('#courierActions[open] [data-ca=close]').tap();
+  }
   await find('#search [name=q]').fill('অসমাপ্ত');
   await page.evaluate(()=>{
     // Never touch the system clipboard from tests.

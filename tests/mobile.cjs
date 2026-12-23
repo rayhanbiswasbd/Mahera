@@ -247,6 +247,9 @@ async function exercise(page,device,tmp,password) {
   assert(box.width>=36 && box.height>=44);
   await target.tap({position:{x:4,y:10}});
   assert(await row.locator('[data-pick]').isChecked());
+  if (!await find('#orders [data-pick]:not(:checked)').count()) {
+    await find('#courierActions[open] [data-ca=close]').tap();
+  }
   await tap('#printStickers');
   await find('#stickerPreview[open] #stickerPrint:enabled').waitFor();
   assert.equal(await find('#stickerSheets > .shipping-sticker').count(),1);
@@ -288,10 +291,9 @@ async function runDevices(journey) {
       const browser = device.startsWith('iPhone') ? await webkit.launch() :
         await chromium.launch({channel:process.env.MAHERA_BROWSER || 'chrome'});
       try {
-        // A controlling worker may bypass page.route on WebKit, completing the
-        // delayed fraud request before the second phone number can be entered.
-        // Leave the normal install, push and other browser journeys unchanged.
-        const serviceWorkers = journey.name==='fraud' ? 'block' : 'allow';
+        // A controlling worker can bypass page.route in WebKit, defeating the
+        // simulated fraud delay or network loss during a courier batch.
+        const serviceWorkers = ['fraud','courierActions'].includes(journey.name) ? 'block' : 'allow';
         const page = await browser.newPage({baseURL:origin,...devices[device],reducedMotion:'reduce',serviceWorkers});
         const errors = [];
         page.setDefaultTimeout(10000);

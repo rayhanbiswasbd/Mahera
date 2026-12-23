@@ -82,6 +82,7 @@ async function selectedSummary(page,device,tmp,password) {
   assert.match(await panel.innerText(),/১টি নম্বরে একাধিক চলতি অর্ডার/);
   const all = find('[data-mobile-all]');
   await all.tap();
+  await find('#courierActions[open] [data-ca=close]').tap();
   assert(await all.isChecked());
   await amounts(manual.total+closed.total+web.total+voided.total,400+web.total,manual.total-300+voided.total);
   const text = await panel.innerText();

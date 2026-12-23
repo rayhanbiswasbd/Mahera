@@ -54,6 +54,9 @@ async function packing(page,device,tmp,password) {
   const draft = find('#search [name=q]');
   await draft.fill('খসড়া');
   for (const id of ids) await pick(id).check();
+  if (!await find('#orders [data-pick]:not(:checked)').count()) {
+    await find('#courierActions[open] [data-ca=close]').tap();
+  }
   await open.press('Enter');
   await dialog.waitFor();
   assert.match(await dialog.innerText(),/২টি অর্ডার · ৭ পিস/);

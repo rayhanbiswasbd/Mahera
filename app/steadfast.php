@@ -245,9 +245,20 @@ function steadfastDeliveryStatus(mixed $value): ?string
 
 function steadfastBook(PDO $db, string $storage, array $body, callable $send): array
 {
+    // The original row button sends only an ID. Selection previews also bind
+    // approval to the status and review version (including advance changes).
+    $preview = null;
+    if (array_key_exists('version', $body) || array_key_exists('status', $body)) {
+        if (!is_int($body['version'] ?? null) || $body['version'] < 0
+            || !in_array($body['status'] ?? null, ['new','confirmed','rts'], true)) {
+            fail(422, 'বুকিংয়ের আগে অর্ডারটি আবার বাছুন।');
+        }
+        $preview = $body;
+        unset($body['version'], $body['status']);
+    }
     $id = steadfastOrderId($body);
     // Commit a durable claim before doing I/O. No database lock during an HTTP request.
-    $claim = writeTransaction($db, function () use ($db, $storage, $id) {
+    $claim = writeTransaction($db, function () use ($db, $storage, $id, $preview) {
         $keys = steadfastCredentials($db, $storage);
         $existing = steadfastShipment($db, $id);
         if ($existing) {
@@ -264,6 +275,19 @@ function steadfastBook(PDO $db, string $storage, array $body, callable $send): a
         }
         if (!in_array($order['status'], ['new','confirmed','rts'], true)) {
             fail(409, 'শুধু নতুন, নিশ্চিত বা পাঠানোর জন্য প্রস্তুত অর্ডার Steadfast-এ পাঠানো যাবে।');
+        }
+        $review = null;
+        if (($preview || $order['status'] === 'new') && orderTableExists($db, 'order_reviews')) {
+            $read = $db->prepare('SELECT version, stage FROM order_reviews WHERE orderId=?');
+            $read->execute([$id]);
+            $review = $read->fetch();
+        }
+        if ($preview && ($order['status'] !== $preview['status'] || ($review['version'] ?? 0) !== $preview['version'])) {
+            fail(409, 'অর্ডারের তথ্য বদলেছে। রিফ্রেশ করে আবার মিলিয়ে নিন।');
+        }
+        // A held web order also has status=new. Keep both entry points consistent.
+        if ($order['status'] === 'new' && ($review['stage'] ?? 'processing') !== 'processing') {
+            fail(409, 'বুকিংয়ের আগে এই অর্ডারটি প্রসেসিংয়ে নিন বা অনুমোদন করুন।');
         }
         if (customerBlock($db,$order['phone'])['blocked']) {
             fail(409, 'ক্রেতার নম্বর ব্ল্যাকলিস্টে আছে। বুকিংয়ের আগে ব্ল্যাকলিস্ট থেকে সরান।');

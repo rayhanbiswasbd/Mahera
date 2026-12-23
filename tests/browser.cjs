@@ -803,6 +803,7 @@ async function run() {
     await closeStickers();
     assert.equal(await sel('#orders [data-pick]:checked').count(),0);
     await sel('#orders [data-all]').check();
+    await sel('#courierActions[open] [data-ca=close]').click();
     assert(await sel('#applyBatch').isDisabled());
     await sel('#bulkAction').selectOption('incomplete');
     assert(await sel('#applyBatch').isEnabled());
@@ -825,6 +826,7 @@ async function run() {
     await sel('#moreFilters').click();
     await resize(390);
     await sel('[data-mobile-all]').check();
+    await sel('#courierActions[open] [data-ca=close]').click();
     assert.equal(await sel('[data-pick]:checked').count(),1);
     await layout('web-mobile');
     await resize(320);
@@ -841,6 +843,7 @@ async function run() {
     assert.equal(await sel('#orders .order-note .internal-note').innerText(),'ঠিকানা যাচাই <test>');
     await sel('#actions').click();
     await sel('[data-all]').check();
+    await sel('#courierActions[open] [data-ca=close]').click();
     page.once('dialog',dialog=>dialog.accept());
     await saved(()=>sel('#markPrinted').click(),'/api/admin/review');
     assert.equal(await sel('[data-print-one]').innerText(),'Printed');
@@ -1172,6 +1175,7 @@ async function run() {
     await listAction(()=>sel('.status-tabs [data-value=approved]').click());
     assert.equal(await sel('#orders [data-review]').count(),0);
     await sel('[data-all]').check();
+    await sel('#courierActions[open] [data-ca=close]').click();
     await sel('#bulkAction').selectOption('processing');
     assert(await sel('#applyBatch').isDisabled());
     assert.equal(await sel('#orders .order').count(),1);
@@ -1202,6 +1206,7 @@ async function run() {
     assert(await sel('.order-meta').first().isVisible());
     await sel('[data-invoice]').first().click();
     await sel('[data-all]').check();
+    await sel('#courierActions[open] [data-ca=close]').click();
     assert.equal(await sel('[data-pick]:checked').count(),2);
     const invoiceIds = await sel('#orders [data-invoice]').allInnerTexts();
     const booked = invoiceIds.indexOf(id);

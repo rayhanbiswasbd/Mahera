@@ -123,7 +123,9 @@ async function api(route, payload, background = false) {
     if (!background && response.status === 401 && session?.authenticated && route !== 'password') {
       location.reload();
     }
-    throw new Error(result?.error || 'সার্ভার সাড়া দেয়নি। আবার চেষ্টা করুন।');
+    const error = new Error(result?.error || 'সার্ভার সাড়া দেয়নি। আবার চেষ্টা করুন।');
+    error.status = response.status;
+    throw error;
   }
   return result;
 }
@@ -935,6 +937,9 @@ function courierRow(order, configured) {
 
   if (!shipment && !['new','confirmed','rts'].includes(status)) return '';
   if (!shipment && order.blacklisted) return '<strong class="ct-blocked">ব্ল্যাকলিস্টে আছে · বুকিং বন্ধ</strong>';
+  if (!shipment && status==='new' && order.stage!=='processing') {
+    return `<small>${esc(webTabs[order.stage])} · আগে প্রসেসিংয়ে নিন বা অনুমোদন করুন।</small>`;
+  }
   let details = '';
   let title = 'Unassigned';
   let note = 'ডেলিভারি চার্জসহ COD ' + money(orderDue(order));
@@ -1073,6 +1078,9 @@ function ordersView() {
             title="অর্ডার নম্বর, নাম, ফোন, ঠিকানা${web?'':' বা ট্র্যাকিং আইডি'} দিয়ে খুঁজুন">
           <button type="submit" aria-label="খুঁজুন">${icon('search')}</button>
         </form>
+        <button type="button" id="courierOpen" aria-haspopup="dialog" aria-controls="courierActions"
+          title="নির্বাচিত অর্ডারের Steadfast এন্ট্রি, প্রিন্ট ও অন্যান্য কাজ" disabled>
+          ${icon('steadfast')} Steadfast <span></span></button>
         <button type="button" id="printStickers" title="নির্বাচিত অর্ডারের স্টিকার প্রিন্ট" disabled>
           ${icon('sticker')} Sticker 2″ × 3″ <span></span></button>
         <button type="button" id="packingList" aria-haspopup="dialog" title="নির্বাচিত অর্ডারের প্যাকিং তালিকা" disabled>
@@ -1133,6 +1141,7 @@ function ordersView() {
       </form>
     </dialog>
     ${advanceDialog()}
+    <dialog id="courierActions" aria-labelledby="caTitle"></dialog>
   </div>`;
 }
 
@@ -1250,6 +1259,8 @@ function orderTable(result) {
     <div class="row order-pages">
       <label class="mobile-pick">${all('data-mobile-all')} All</label>
       <span id="selectedRows" role="status"></span>
+      <button type="button" id="courierQuick" aria-haspopup="dialog" aria-controls="courierActions" hidden>
+        ${icon('steadfast')} Steadfast ও অন্যান্য কাজ</button>
       <label>Rows per page <select id="pageSize">${[20,50,100].map(size=>
         `<option ${size===result.pageSize?'selected':''}>${size}</option>`).join('')}</select></label>
       <span>Page ${search.page} of ${pages}</span>
@@ -1267,6 +1278,11 @@ function markSelected() {
   const selected = pickedOrders();
   renderSelectedSummary(selected);
   const count = selected.length;
+  const courier = document.getElementById('courierOpen');
+  courier.disabled = !picks.length;
+  courier.querySelector('span').textContent = count ? '('+bn(count)+')' : '';
+  const quick = document.getElementById('courierQuick');
+  if (quick) quick.hidden = !count;
   for (const all of document.querySelectorAll('#orders [data-all],#orders [data-mobile-all]')) {
     all.checked = !!count && count === picks.length;
     all.indeterminate = count > 0 && !all.checked;
@@ -1368,12 +1384,12 @@ async function loadOrders(background = false) {
     container.setAttribute('aria-busy','true');
     container.inert = true;
     renderSelectedSummary([]);
-    for (const control of document.querySelectorAll('#applyBatch,#printOrders,#printStickers,#packingList,#markPrinted')) control.disabled = true;
+    for (const control of document.querySelectorAll('#applyBatch,#printOrders,#printStickers,#packingList,#markPrinted,#courierOpen')) control.disabled = true;
   }
   try {
     const result = await api('orders',search,background);
     if (id !== queryId || !container.isConnected) return;
-    if (background && (busy || document.querySelector('.edit-order[open],#stickerPreview[open],#orderTools[open],#orders [data-pick]:checked,#orders select:focus'))) return;
+    if (background && (busy || document.querySelector('.edit-order[open],#courierActions[open],#stickerPreview[open],#orderTools[open],#orders [data-pick]:checked,#orders select:focus'))) return;
     if (!result.orders.length && search.page > 1) {
       search.page = Math.max(1,Math.ceil(result.total / result.pageSize));
       return loadOrders();
@@ -1783,6 +1799,7 @@ app.addEventListener('click', e => {
     input.value = d.due==='clear' ? '' : day.toISOString().slice(0,10);
   }
   else if (d.details != null) editOrder(orders[Number(d.details)]);
+  else if (button.id === 'courierOpen' || button.id === 'courierQuick') openCourierActions(button);
   else if (button.id === 'actions') {
     const panel = document.getElementById('print-tools');
     panel.hidden = !panel.hidden;
@@ -1912,9 +1929,11 @@ app.addEventListener('change', e => {
     changeBatch(action,[orders[Number(input.dataset.review)]]);
   } else if (input.matches('[data-all],[data-mobile-all],[data-pick]')) {
     if (!input.hasAttribute('data-pick')) {
-      document.querySelectorAll('[data-pick]').forEach(pick => pick.checked = input.checked);
+      document.querySelectorAll('#orders [data-pick]').forEach(pick => pick.checked = input.checked);
     }
     markSelected();
+    // Keep partial selections uninterrupted until all visible rows are marked.
+    if (input.checked && !document.querySelector('#orders [data-pick]:not(:checked)')) openCourierActions(input);
   } else if (status != null) {
     const order = orders[Number(status)];
     const next = input.value;

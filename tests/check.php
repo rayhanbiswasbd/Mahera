@@ -300,8 +300,23 @@ function exerciseCourier(Closure $guest, Closure $admin, Closure $other, string 
         $admin($book, $id, 409);
     }
     $admin('/api/status', $id + ['status'=>'confirmed']);
+    $version = $admin('/api/orders')['orders'][0]['version'];
+    $preview = $id + ['status'=>'confirmed','version'=>$version];
+    $admin($book, $id + ['version'=>$version], 422);
+    $admin($book, ['version'=>'0'] + $preview, 422);
+    $admin($book, $preview + ['cod_amount'=>1], 422);
+    $admin($status, $preview, 422);
+    $admin($book, ['version'=>$version+1] + $preview, 409);
+    $admin($book, ['status'=>'new'] + $preview, 409);
+    $admin('/api/admin/review', ['action'=>'on_hold','rows'=>[$preview]]);
+    $held = $admin('/api/orders')['orders'][0];
+    $heldPreview = $id + ['status'=>'new','version'=>$held['version']];
+    $admin($book, $heldPreview, 409);
+    $admin($book, $id, 409);
+    $admin('/api/admin/review', ['action'=>'approved','rows'=>[$heldPreview]]);
+    $admin($book, $preview, 409);
     $log = $temp.'/bookings.jsonl';
-    check(!is_file($log), 'Blocked bookings never reach transport');
+    check(!is_file($log), 'Blocked and stale bookings never reach transport');
     file_put_contents($temp.'/scenario', 'rejected');
     $admin($book, $id, 422);
     file_put_contents($temp.'/scenario', '');
@@ -338,7 +353,7 @@ function exerciseCourier(Closure $guest, Closure $admin, Closure $other, string 
         $invoice = 'MH-'.strtoupper(bin2hex(random_bytes(6)));
         $clone->execute([$invoice, bin2hex(random_bytes(16)), $receipt['id']]);
         file_put_contents($temp.'/scenario', $scenario);
-        $admin($book, ['id'=>$invoice], 502);
+        $admin($book, ['id'=>$invoice,'version'=>0,'status'=>'new'], 502);
         $uncertain = $other('/api/orders', ['q'=>$invoice])['orders'][0];
         check($uncertain['shipment']['state'] === 'unknown' && $uncertain['status'] === 'new', "Unresolved $scenario");
         $other($book, ['id'=>$invoice], 409);

@@ -1,0 +1,79 @@
+.ledger #courierOpen,.ledger #courierQuick {
+  color:#ad2036;background:#fff5f6;border-color:#f3c6ce;font-weight:650;
+}
+.ledger #courierOpen:hover,.ledger #courierQuick:hover {background:#ffe9ed;border-color:#e59baa}
+#courierOpen span:empty {display:none}
+#courierOpen svg,#courierQuick svg,#courierActions svg {width:17px;height:17px}
+body:has(#courierActions[open]) {overflow:hidden}
+#courierActions {
+  width:min(428px,calc(100vw - 24px));max-width:none;max-height:calc(100dvh - 32px);
+  padding:0;border:1px solid var(--line);border-radius:18px;box-shadow:0 16px 70px #10225036;
+  color:var(--ink);overscroll-behavior:contain;font-size:.9rem;scroll-padding:70px 0;
+}
+#courierActions::backdrop {background:#17254266}
+.ca-head,.ca-footer {
+  display:flex;align-items:center;gap:8px;padding:12px 18px;background:white;
+  position:sticky;z-index:1;
+}
+.ca-head {top:0;border-bottom:1px solid var(--line)}
+.ca-head h2 {font-size:1rem;margin-right:auto;outline:none}
+.ca-footer {bottom:0;border-top:1px solid var(--line)}
+.ca-body {display:grid;gap:16px;padding:18px}
+.ca-body section {display:grid;gap:9px}
+.ca-body section+section {border-top:1px solid var(--line);padding-top:13px}
+.ca-body h3 {font-size:.9rem}
+.ca-grid {display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#courierActions button {min-height:40px;padding:8px;font-size:.86rem;color:var(--ink);line-height:1.4}
+#courierActions button svg {color:var(--accent)}
+#courierActions .icon {min-width:38px;border-color:transparent}
+#courierActions :is([data-ca=book],[data-ca=setup],[data-ca=confirm]) {
+  color:white;background:#c92239;border-color:transparent;font-weight:700;min-height:44px;flex:1
+}
+#courierActions :is([data-ca=book],[data-ca=setup],[data-ca=confirm]) svg {color:inherit}
+#courierActions :is([data-ca=book],[data-ca=setup],[data-ca=confirm]):enabled:hover {background:#a81e32}
+#courierActions button:disabled {opacity:1;color:#63718b;background:#f3f5f9;border-color:var(--line)}
+#courierActions button:disabled svg {color:inherit}
+#courierActions [data-ca=sync]:enabled {background:var(--tint);border-color:#d8defc;color:#332ba6}
+.ca-metric {
+  display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 14px;
+  background:#f3f5ff;border:1px solid #e1e6fb;border-radius:12px;
+}
+.ca-metric div:last-child {text-align:right}
+.ca-metric strong {display:block;font-size:1.1rem;color:var(--dark)}
+.ca-body small {font-size:.82rem}
+.ca-body summary {color:var(--dark);font-weight:600}
+.ca-body ul {padding:0;margin:0;list-style:none}
+.ca-body li {
+  display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;
+  gap:3px 10px;padding:10px 0;font-size:.84rem;border-bottom:1px solid var(--line);overflow-wrap:anywhere;
+}
+.ca-body li small {width:100%}
+.ca-ok span {color:var(--green)}
+.ca-error span {color:var(--danger)}
+.ca-warning {color:#884707;background:#fff7e4;padding:8px 11px;border-radius:8px;font-size:.86rem}
+@container order-list (max-width:405px) {
+  .ledger .order-tools :is(#courierOpen,#printStickers,#packingList,#moreFilters) {
+    flex:1 1 calc(50% - 4px);padding-inline:4px;gap:4px;
+  }
+}
+@container order-list (min-width:630px) and (max-width:1040px) {
+  .dispatch-ledger .order-tools #search {flex-basis:calc(100% - 490px);max-width:none}
+  .dispatch-ledger .order-tools select[name=sort] {flex-grow:1}
+}
+@media (max-width:840px),(pointer:coarse) {
+  #courierActions button,.ledger #courierOpen,.ledger #courierQuick {min-height:44px}
+  #courierActions .icon {min-width:44px}
+  .ledger #courierOpen {flex-grow:1}
+}
+@media (max-width:480px) {
+  #courierActions {width:calc(100vw - 16px);max-height:calc(100dvh - 18px);border-radius:16px}
+  .ca-head,.ca-footer {padding:9px 12px}
+  .ca-body {padding:12px;gap:12px}
+  .ca-body section+section {padding-top:10px}
+  #courierActions button {font-size:.82rem;gap:5px;padding:7px 5px}
+  .ca-head h2 {font-size:.94rem}
+  .ca-metric {padding:9px 11px}
+}
+@media print {
+  #courierActions,#courierActions::backdrop {display:none!important}
+}
