@@ -1,7 +1,7 @@
 Mahera  •  একবার ZIP আপলোড করে cPanel-এ চালুর নির্দেশিকা
-সংস্করণ 458c7c5  |  maherabd.com  |  PHP 8.3 + SQLite
+স্থানীয় যাচাইকৃত প্যাকেজ  |  maherabd.com  |  PHP 8.3 + SQLite
 
-এটি নতুন করে ইনস্টল করার প্যাকেজ। শুধু Mahera-cPanel-458c7c5.zip আপলোড করুন।
+এটি নতুন করে ইনস্টল করার প্যাকেজ। শুধু Mahera-cPanel-Verified.zip আপলোড করুন।
 ZIP-টি cPanel-এর Home Directory-তে খুলুন। public_html-এর ভেতরে এই ZIP আপলোড বা Extract করবেন না।
 বর্তমান সাইটের অর্ডার, অ্যাডমিন পাসওয়ার্ড, ব্যক্তিগত কী, আপলোড করা ছবি ও লোকাল ডেটাবেস এই ZIP-এ নেই।
 
@@ -26,9 +26,9 @@ Home-এর আসল নাম /home/USER অথবা /home2/USER হতে �
 ২। নতুন খালি হোস্টিংয়ে একবার আপলোড
 ────────────────────────────────
 ১) cPanel → File Manager → Home-এ যান। public_html-এর এক ধাপ উপরে থাকুন।
-২) Upload → Select File → Mahera-cPanel-458c7c5.zip বেছে নিন। আপলোড ১০০% হলে ফিরে আসুন।
+২) Upload → Select File → Mahera-cPanel-Verified.zip বেছে নিন। আপলোড ১০০% হলে ফিরে আসুন।
 ৩) ZIP সিলেক্ট করে Extract চাপুন। গন্তব্য হিসেবে একই Home Directory রাখুন। নতুন করে mahera বা public_html ফোল্ডার সিলেক্ট করবেন না।
-৪) Reload চাপুন। নিচের বিন্যাস মিলিয়ে নিন। বাড়তি কোনো Mahera-cPanel-458c7c5 ফোল্ডার থাকার কথা নেই।
+৪) Reload চাপুন। নিচের বিন্যাস মিলিয়ে নিন। বাড়তি কোনো Mahera-cPanel-Verified ফোল্ডার থাকার কথা নেই।
 
 Home/
   mahera/
@@ -127,7 +127,7 @@ Ads সিঙ্ক লাগলে চালাবেন। আলাদা অ
 • আগের সাইটে ফেরার আগে নতুন লেখা থামিয়ে নতুন অর্ডারগুলোও নিরাপদে রাখুন। প্রয়োজন হলে আগের DNS, ফাইল ও সম্পূর্ণ ব্যাকআপ ফিরিয়ে দিন। পরে আসা অর্ডার না মিলিয়ে পুরোনো ডেটা ওভাররাইট করবেন না।
 
 বিস্তারিত বাংলা গাইড ও অফিসিয়াল সহায়তা
-https://github.com/rayhanbiswasbd/Mahera/blob/458c7c5190f63c3913d6d8efb008f5b0e901c043/README.md
+https://github.com/rayhanbiswasbd/Mahera/blob/main/README.md
 https://docs.cpanel.net/cpanel/files/file-manager/
 https://docs.cpanel.net/cpanel/domains/domains/manage-the-domain/
 https://docs.cpanel.net/cpanel/software/multiphp-manager-for-cpanel/
